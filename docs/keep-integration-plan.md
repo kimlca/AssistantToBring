@@ -1,6 +1,6 @@
 # Plan: Anbindung Google Keep
 
-Status: **Entwurf zur Abstimmung, noch nicht implementiert.**
+Status: **abgestimmt; Abschnitte 1–3 umgesetzt (Anmeldung, Lesen der Listen), Rest folgt.**
 Grundlage: Quellcode von [gkeepapi](https://github.com/kiwiz/gkeepapi),
 [gpsoauth](https://github.com/simon-weber/gpsoauth) (Python) und
 [gpsoauth-java](https://github.com/rukins/gpsoauth-java), alle MIT-lizenziert.
@@ -74,8 +74,15 @@ Der Eigenbau ist klein (drei Requests, ein Text-Parser), lässt sich gut testen
 und bringt keine weiteren Abhängigkeiten mit. Die Lizenz (MIT) erlaubt es; die
 Herkunft vermerken wir im Code.
 
-> Du hattest gpsoauth-java ausdrücklich genannt, deshalb frage ich hier nach,
-> bevor ich davon abweiche.
+> **Entschieden (12.12.2026): Nachbau.** Umgesetzt in `keep/auth/`.
+
+**TLS in der Umsetzung:** Der Auth-Host läuft nicht über OkHttp, sondern über
+einen eigenen, schlanken HTTP/1.1-Client auf einem `SSLSocket`
+(`TlsSocketAuthTransport`). OkHttp bietet immer ALPN an, und genau das quittiert
+Google laut gpsoauth mit `BadAuthentication`. Der eigene Socket bietet kein ALPN
+an, schaltet TLS-Session-Tickets ein (auch das verlangt Google), setzt SNI
+ausdrücklich und behält die Standard-Cipher-Liste des Geräts. Die Keep-API selbst
+(`www.googleapis.com`) läuft normal über OkHttp.
 
 ### TLS-Eigenheit
 

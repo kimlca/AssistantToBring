@@ -2,4 +2,31 @@
 <resources>
     <string name="app_name">KeepToBring</string>
     <string name="home_tagline">Überträgt neue Einträge aus deiner Google-Keep-Einkaufsliste nach Bring!.</string>
+
+    <string name="keep_title">Google Keep</string>
+    <string name="keep_email">Google-E-Mail-Adresse</string>
+    <string name="keep_token">Token (oauth2_4/… oder aas_et/…)</string>
+    <string name="keep_token_help">So bekommst du das Token: Öffne am Computer im Browser accounts.google.com/EmbeddedSetup, melde dich an und stimme zu (lädt die Seite danach endlos, ist das egal). Öffne die Entwicklertools, dort unter Anwendung/Speicher → Cookies → accounts.google.com den Wert von „oauth_token“ kopieren. Er beginnt mit oauth2_4/ und gilt nur wenige Minuten. Füge ihn hier ein und tippe auf „Verbinden“.</string>
+    <string name="keep_connect">Verbinden</string>
+    <string name="keep_test">Verbindung testen</string>
+    <string name="keep_sign_out">Abmelden</string>
+    <string name="keep_connected_as">Angemeldet als %1$s</string>
+    <string name="keep_needs_login">Die gespeicherte Anmeldung ist nicht mehr lesbar oder unvollständig. Bitte ein neues Token eingeben.</string>
+    <string name="keep_working">Verbinde mit Google Keep …</string>
+    <plurals name="keep_lists_found">
+        <item quantity="one">Verbindung klappt: %d Liste gefunden.</item>
+        <item quantity="other">Verbindung klappt: %d Listen gefunden.</item>
+    </plurals>
+
+    <string name="error_token_format">Das Token muss mit oauth2_4/ oder aas_et/ beginnen.</string>
+    <string name="error_bad_authentication">Google hat das Token abgelehnt (BadAuthentication). Ein oauth2_4/-Token gilt nur wenige Minuten und nur einmal: bitte ein neues holen. Kommt der Fehler auch mit frischem Token, liegt es vermutlich an der TLS-Verbindung. Dann bitte melden.</string>
+    <string name="error_needs_browser">Google verlangt eine Anmeldung im Browser (NeedsBrowser). Hol dir über accounts.google.com/EmbeddedSetup ein neues oauth2_4/-Token.</string>
+    <string name="error_google_refused">Google hat die Anmeldung abgelehnt: %1$s</string>
+    <string name="error_google_unexpected">Unerwartete Antwort von Google: %1$s</string>
+    <string name="error_network">Keine Verbindung. Netz prüfen und erneut versuchen.</string>
+    <string name="error_keep_unauthorized">Keep verweigert den Zugriff (HTTP 401), obwohl die Anmeldung geklappt hat.</string>
+    <string name="error_keep_rate_limited">Keep meldet zu viele Anfragen. Bitte später erneut versuchen.</string>
+    <string name="error_keep_http">Keep-Fehler: HTTP %1$d</string>
+    <string name="error_keep_unexpected">Keep antwortet anders als erwartet. Die inoffizielle API hat sich womöglich geändert.</string>
+    <string name="error_internal">Interner Fehler: %1$s</string>
 </resources>
