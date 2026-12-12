@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,9 +56,9 @@ fun KeepSetupCard(
                 )
                 is KeepAccountStore.State.NeedsLogin -> {
                     Text(stringResource(R.string.keep_needs_login), color = MaterialTheme.colorScheme.error)
-                    LoginForm(account.email.orEmpty(), state.busy, viewModel::connect)
+                    SignIn(state, account.email.orEmpty(), viewModel)
                 }
-                KeepAccountStore.State.NotSetUp -> LoginForm("", state.busy, viewModel::connect)
+                KeepAccountStore.State.NotSetUp -> SignIn(state, "", viewModel)
             }
             Status(state)
         }
@@ -74,7 +75,46 @@ private fun ConnectedAccount(email: String, busy: Boolean, onTest: () -> Unit, o
 }
 
 @Composable
-private fun LoginForm(initialEmail: String, busy: Boolean, onConnect: (String, String) -> Unit) {
+private fun SignIn(state: KeepSetupUiState, knownEmail: String, viewModel: KeepSetupViewModel) {
+    if (state.askEmail) {
+        AskEmail(knownEmail, state.busy, viewModel::submitEmail)
+        return
+    }
+    var manual by rememberSaveable { mutableStateOf(false) }
+    Text(stringResource(R.string.keep_sign_in_intro), style = MaterialTheme.typography.bodyMedium)
+    Button(onClick = viewModel::openLogin, enabled = !state.busy) {
+        Text(stringResource(R.string.keep_sign_in_google))
+    }
+    TextButton(onClick = { manual = !manual }) {
+        Text(stringResource(if (manual) R.string.keep_manual_hide else R.string.keep_manual_show))
+    }
+    if (manual) ManualTokenForm(knownEmail, state.busy, viewModel::connect)
+}
+
+@Composable
+private fun AskEmail(initialEmail: String, busy: Boolean, onSubmit: (String) -> Unit) {
+    var email by rememberSaveable(initialEmail) { mutableStateOf(initialEmail) }
+    Text(stringResource(R.string.keep_ask_email), style = MaterialTheme.typography.bodyMedium)
+    EmailField(email) { email = it }
+    Button(onClick = { onSubmit(email.trim()) }, enabled = !busy && email.contains('@')) {
+        Text(stringResource(R.string.keep_continue))
+    }
+}
+
+@Composable
+private fun EmailField(value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(stringResource(R.string.keep_email)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun ManualTokenForm(initialEmail: String, busy: Boolean, onConnect: (String, String) -> Unit) {
     var email by rememberSaveable(initialEmail) { mutableStateOf(initialEmail) }
     // Deliberately not rememberSaveable: the token must not go into saved instance state.
     var token by remember { mutableStateOf("") }
@@ -82,15 +122,8 @@ private fun LoginForm(initialEmail: String, busy: Boolean, onConnect: (String, S
     // Drop the token from memory once the attempt is over, whatever the outcome.
     LaunchedEffect(busy) { if (!busy) token = "" }
 
-    Text(stringResource(R.string.keep_token_help), style = MaterialTheme.typography.bodyMedium)
-    OutlinedTextField(
-        value = email,
-        onValueChange = { email = it },
-        label = { Text(stringResource(R.string.keep_email)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
-        modifier = Modifier.fillMaxWidth(),
-    )
+    Text(stringResource(R.string.keep_token_help), style = MaterialTheme.typography.bodySmall)
+    EmailField(email) { email = it }
     OutlinedTextField(
         value = token,
         onValueChange = { token = it },

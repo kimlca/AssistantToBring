@@ -6,7 +6,15 @@
     <string name="keep_title">Google Keep</string>
     <string name="keep_email">Google-E-Mail-Adresse</string>
     <string name="keep_token">Token (oauth2_4/… oder aas_et/…)</string>
-    <string name="keep_token_help">So bekommst du das Token: Öffne am Computer im Browser accounts.google.com/EmbeddedSetup, melde dich an und stimme zu (lädt die Seite danach endlos, ist das egal). Öffne die Entwicklertools, dort unter Anwendung/Speicher → Cookies → accounts.google.com den Wert von „oauth_token“ kopieren. Er beginnt mit oauth2_4/ und gilt nur wenige Minuten. Füge ihn hier ein und tippe auf „Verbinden“.</string>
+    <string name="keep_token_help">Nur falls die Anmeldung oben nicht klappt: Ein Token (oauth2_4/… aus dem Cookie „oauth_token“ von accounts.google.com/EmbeddedSetup, oder ein Master-Token aas_et/…) hier einfügen.</string>
+    <string name="keep_sign_in_intro">Melde dich mit dem Google-Konto an, in dem deine Keep-Einkaufsliste liegt. Die Anmeldung läuft über Googles eigene Seite. Dein Passwort sieht die App nicht, sie bekommt danach nur ein Zugangs-Token.</string>
+    <string name="keep_sign_in_google">Mit Google anmelden</string>
+    <string name="keep_manual_show">Erweitert: Token von Hand eingeben</string>
+    <string name="keep_manual_hide">Token-Eingabe ausblenden</string>
+    <string name="keep_ask_email">Anmeldung geklappt, aber die E-Mail-Adresse wurde nicht erkannt. Bitte die Adresse des Kontos eingeben, mit dem du dich gerade angemeldet hast.</string>
+    <string name="keep_continue">Weiter</string>
+    <string name="login_title">Google-Anmeldung</string>
+    <string name="login_cancel">Abbrechen</string>
     <string name="keep_connect">Verbinden</string>
     <string name="keep_test">Verbindung testen</string>
     <string name="keep_sign_out">Abmelden</string>

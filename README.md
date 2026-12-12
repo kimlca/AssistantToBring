@@ -20,23 +20,28 @@ Gemini ──► Google-Keep-Liste ("Posteingang") ──► KeepToBring ──�
 |---|---|---|
 | 1 | Projekt-Setup (Kotlin, Gradle KTS, Compose) | erledigt |
 | 2 | `Secret` + `SecretStore`: Zugangsdaten AES-256-GCM-verschlüsselt mit Android-Keystore-Schlüssel | erledigt (JVM-Tests); Keystore-Test auf Gerät offen |
-| 3 | Keep-Anmeldung (eigener Nachbau von gpsoauth), Einrichtungsbildschirm, „Verbindung testen“ zählt die Keep-Listen | gebaut, JVM-Tests grün; **K1: Test auf deinem Gerät offen** |
+| 3 | Keep-Anmeldung (eigener Nachbau von gpsoauth) mit Google-Login direkt in der App, „Verbindung testen“ zählt die Keep-Listen | gebaut, JVM-Tests grün; **K1: Test auf deinem Gerät offen** |
 | – | Plan Keep-Anbindung: [docs/keep-integration-plan.md](docs/keep-integration-plan.md) | zur Abstimmung |
 
 ## Keep verbinden (K1)
 
-1. Am Computer im Browser `https://accounts.google.com/EmbeddedSetup` öffnen,
-   mit dem Google-Konto anmelden und zustimmen. Lädt die Seite danach endlos,
-   ist das egal.
-2. Entwicklertools öffnen (F12) → *Anwendung* bzw. *Speicher* → *Cookies* →
-   `accounts.google.com` → Wert von **`oauth_token`** kopieren. Er beginnt mit
-   `oauth2_4/` und gilt nur wenige Minuten, und das nur einmal.
-3. In der App E-Mail-Adresse und Token eintragen, „Verbinden“ tippen.
-   Bei Erfolg zeigt die App, wie viele Keep-Listen sie sieht, und welche.
+Alles auf dem Handy, kein PC nötig:
 
-Das Token nur in der App eingeben, nirgendwo sonst (nicht im Chat, nicht in
-Issues). Geht es schief, steht die Fehlerklasse in der App
-(z. B. `BadAuthentication`). Die genügt mir zur Diagnose.
+1. In der App auf **„Mit Google anmelden“** tippen. Es öffnet sich Googles
+   eigene Anmeldeseite (`accounts.google.com/EmbeddedSetup`) in der App.
+2. Mit dem Google-Konto anmelden, in dem die Keep-Liste liegt, und zustimmen.
+3. Die App erkennt die erfolgreiche Anmeldung selbst, schließt die Seite und
+   tauscht das einmalige Token gegen einen dauerhaften Zugang. Danach zeigt sie,
+   wie viele Keep-Listen sie sieht, und welche.
+
+Die App bekommt dabei nie das Passwort zu sehen, nur das Cookie `oauth_token`,
+das Google nach dem Login setzt. Danach löscht sie alle Cookies der
+Anmeldeseite wieder.
+
+Ausweichweg unter „Erweitert“: ein Token von Hand einfügen (`oauth2_4/…` oder
+`aas_et/…`). Geht etwas schief, steht die Fehlerklasse in der App
+(z. B. `BadAuthentication`). Die genügt zur Diagnose. Tokens nirgends sonst
+eingeben oder weitergeben.
 
 ## Technik
 

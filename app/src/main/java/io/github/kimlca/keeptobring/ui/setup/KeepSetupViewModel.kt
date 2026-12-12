@@ -27,6 +27,10 @@ data class KeepSetupUiState(
     val busy: Boolean = false,
     val connected: KeepSetup.Connected? = null,
     val error: UiText? = null,
+    /** The Google login page is showing. */
+    val loginOpen: Boolean = false,
+    /** Login worked but the page did not reveal the e-mail address: ask for it. */
+    val askEmail: Boolean = false,
 )
 
 class KeepSetupViewModel(application: Application) : AndroidViewModel(application) {
@@ -39,8 +43,41 @@ class KeepSetupViewModel(application: Application) : AndroidViewModel(applicatio
         run { container.keepAccounts.load() }
     }
 
-    fun connect(email: String, token: String) {
-        run { container.keepSetup.connect(email, Secret(token)) }
+    /** Token from the in-app login, held only until the e-mail address is known. */
+    private var pendingToken: Secret? = null
+
+    fun connect(email: String, token: String) = connect(email, Secret(token))
+
+    private fun connect(email: String, token: Secret) {
+        run { container.keepSetup.connect(email, token) }
+    }
+
+    fun openLogin() {
+        if (_state.value.busy) return
+        _state.update { it.copy(loginOpen = true, error = null, connected = null) }
+    }
+
+    fun closeLogin() {
+        _state.update { it.copy(loginOpen = false) }
+    }
+
+    /** The login page produced a token; [email] is null if the page did not show it. */
+    fun onLoginToken(email: String?, token: String) {
+        _state.update { it.copy(loginOpen = false) }
+        val known = email ?: (_state.value.account as? KeepAccountStore.State.NeedsLogin)?.email
+        if (known != null) {
+            connect(known, Secret(token))
+        } else {
+            pendingToken = Secret(token)
+            _state.update { it.copy(askEmail = true) }
+        }
+    }
+
+    fun submitEmail(email: String) {
+        val token = pendingToken ?: return
+        pendingToken = null
+        _state.update { it.copy(askEmail = false) }
+        connect(email, token)
     }
 
     fun testStored() {

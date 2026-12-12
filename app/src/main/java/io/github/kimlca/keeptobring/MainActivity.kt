@@ -17,7 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.kimlca.keeptobring.ui.setup.GoogleLoginScreen
 import io.github.kimlca.keeptobring.ui.setup.KeepSetupCard
+import io.github.kimlca.keeptobring.ui.setup.KeepSetupViewModel
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kimlca.keeptobring.ui.theme.KeepToBringTheme
 
 class MainActivity : ComponentActivity() {
@@ -26,8 +33,22 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KeepToBringTheme {
+                val keepSetup: KeepSetupViewModel = viewModel()
+                val state by keepSetup.state.collectAsStateWithLifecycle()
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    HomeScreen(modifier = Modifier.padding(innerPadding))
+                    val content = Modifier
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
+                        .imePadding()
+                    if (state.loginOpen) {
+                        GoogleLoginScreen(
+                            onToken = keepSetup::onLoginToken,
+                            onCancel = keepSetup::closeLogin,
+                            modifier = content,
+                        )
+                    } else {
+                        HomeScreen(keepSetup, modifier = content)
+                    }
                 }
             }
         }
@@ -35,7 +56,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(keepSetup: KeepSetupViewModel, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -48,7 +69,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             text = stringResource(R.string.home_tagline),
             style = MaterialTheme.typography.bodyLarge,
         )
-        KeepSetupCard()
+        KeepSetupCard(viewModel = keepSetup)
     }
 }
 

@@ -45,10 +45,12 @@ Eingabefeld für E-Mail und Token. Die App erkennt das Token am Präfix:
 Danach folgt sofort ein Probelauf („Verbindung testen“), der die Keep-Listen
 lädt. Erst wenn er klappt, wird gespeichert.
 
-Optional später: Login in einem WebView in der App und den `oauth_token`-Cookie
-über den `CookieManager` auslesen, dann entfällt der Umweg über den
-Desktop-Browser. Ob Google diesen Login im WebView zulässt, muss ein Test
-zeigen. Deshalb ist es nicht Teil des ersten Wurfs.
+**Umgesetzt (Hauptweg, weil kein PC vorhanden):** Login in einem WebView in
+der App (`GoogleLoginScreen`), der `oauth_token`-Cookie wird über den
+`CookieManager` ausgelesen (wie bei Aurora Store), die E-Mail-Adresse per
+JavaScript aus der Seite (`#profileIdentifier`). Nur Google-Hosts bleiben im
+WebView, kein JS-Bridge, Cookies und Speicher werden vor und nach dem Login
+gelöscht. Ob Google den Login im WebView zulässt, zeigt K1.
 
 ### Entscheidung: gpsoauth-java als Abhängigkeit oder eigener Port?
 
