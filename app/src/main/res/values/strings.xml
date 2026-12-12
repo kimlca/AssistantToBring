@@ -16,15 +16,35 @@
     <string name="login_title">Google-Anmeldung</string>
     <string name="login_cancel">Abbrechen</string>
     <string name="keep_connect">Verbinden</string>
-    <string name="keep_test">Verbindung testen</string>
     <string name="keep_sign_out">Abmelden</string>
     <string name="keep_connected_as">Angemeldet als %1$s</string>
     <string name="keep_needs_login">Die gespeicherte Anmeldung ist nicht mehr lesbar oder unvollständig. Bitte ein neues Token eingeben.</string>
     <string name="keep_working">Verbinde mit Google Keep …</string>
-    <plurals name="keep_lists_found">
-        <item quantity="one">Verbindung klappt: %d Liste gefunden.</item>
-        <item quantity="other">Verbindung klappt: %d Listen gefunden.</item>
+<plurals name="keep_status">
+        <item quantity="one">%1$d Liste · aktualisiert %2$s</item>
+        <item quantity="other">%1$d Listen · aktualisiert %2$s</item>
     </plurals>
+    <string name="keep_refresh">Aktualisieren</string>
+
+    <string name="inbox_title">Posteingangs-Liste</string>
+    <string name="inbox_choose">In welche Keep-Liste schreibt Gemini? Aus dieser Liste wird später nach Bring! übertragen.</string>
+    <string name="inbox_change">Ändern</string>
+    <string name="inbox_untitled">(ohne Titel)</string>
+    <string name="inbox_archived">archiviert</string>
+    <string name="inbox_missing">Die gewählte Liste gibt es nicht mehr (gelöscht oder im Papierkorb). Bitte neu wählen.</string>
+    <plurals name="inbox_open_count">
+        <item quantity="one">%d offen</item>
+        <item quantity="other">%d offen</item>
+    </plurals>
+    <plurals name="inbox_would_transfer">
+        <item quantity="one">%d offener Eintrag, würde nach Bring! übertragen:</item>
+        <item quantity="other">%d offene Einträge, würden nach Bring! übertragen:</item>
+    </plurals>
+    <plurals name="inbox_checked">
+        <item quantity="one">%d abgehakter Eintrag bleibt unverändert in Keep.</item>
+        <item quantity="other">%d abgehakte Einträge bleiben unverändert in Keep.</item>
+    </plurals>
+    <string name="inbox_read_only">Vorschau: Noch wird nichts übertragen und nichts in Keep gelöscht.</string>
 
     <string name="error_token_format">Das Token muss mit oauth2_4/ oder aas_et/ beginnen.</string>
     <string name="error_bad_authentication">Google hat das Token abgelehnt (BadAuthentication). Ein oauth2_4/-Token gilt nur wenige Minuten und nur einmal: bitte ein neues holen. Kommt der Fehler auch mit frischem Token, liegt es vermutlich an der TLS-Verbindung. Dann bitte melden.</string>

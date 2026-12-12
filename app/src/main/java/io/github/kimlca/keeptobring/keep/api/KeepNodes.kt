@@ -2,6 +2,7 @@ package io.github.kimlca.keeptobring.keep.api
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -15,6 +16,13 @@ object KeepNodes {
     fun id(node: JsonObject): String? = node.string("id")
     fun parentId(node: JsonObject): String? = node.string("parentId")
     fun title(node: JsonObject): String = node.string("title").orEmpty()
+    fun text(node: JsonObject): String = node.string("text").orEmpty()
+    fun superListItemId(node: JsonObject): String? = node.string("superListItemId")?.takeIf { it.isNotEmpty() }
+    fun isChecked(node: JsonObject): Boolean = (node["checked"] as? JsonPrimitive)?.booleanOrNull ?: false
+    fun isArchived(node: JsonObject): Boolean = (node["isArchived"] as? JsonPrimitive)?.booleanOrNull ?: false
+
+    /** Position in the list; sent as a number or a numeric string. Higher is further up. */
+    fun sortValue(node: JsonObject): Long = node.string("sortValue")?.toLongOrNull() ?: 0L
 
     /**
      * Trashed or deleted. Keep marks "not set" with the epoch

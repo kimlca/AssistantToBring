@@ -2,39 +2,34 @@ package io.github.kimlca.keeptobring.keep
 
 import io.github.kimlca.keeptobring.core.Secret
 import io.github.kimlca.keeptobring.keep.api.KeepApi
-import io.github.kimlca.keeptobring.keep.api.KeepApiException
-import io.github.kimlca.keeptobring.keep.api.KeepNodes
 import io.github.kimlca.keeptobring.keep.auth.AccessTokenSource
 import io.github.kimlca.keeptobring.keep.auth.GoogleAuthClient
 import io.github.kimlca.keeptobring.keep.auth.KeepAccount
 import io.github.kimlca.keeptobring.keep.auth.KeepAccountStore
 import io.github.kimlca.keeptobring.keep.auth.KeepAuthException
 import io.github.kimlca.keeptobring.keep.auth.KeepTokenProvider
-import kotlinx.serialization.json.JsonObject
 
 /**
- * Sets up and checks the Keep login ("Verbindung testen"): logs in, reads all
- * notes once and reports the lists found. Nothing in Keep is changed.
- * Calls block; run them off the main thread.
+ * Sets up the Keep login and refreshes the local copy of the lists. Nothing in
+ * Keep is changed. Calls block; run them off the main thread.
  */
 class KeepSetup(
     private val accounts: KeepAccountStore,
     private val auth: GoogleAuthClient,
+    private val inbox: KeepInbox,
     private val apiFactory: (AccessTokenSource) -> KeepApi,
 ) {
 
-    /** Outcome of a successful test. */
-    data class Connected(val email: String, val listTitles: List<String>)
-
     /**
      * [token] is either the one-time `oauth2_4/…` cookie (swapped for a master
-     * token right away) or an existing `aas_et/…` master token.
+     * token right away) or an existing `aas_et/…` master token. Ends with a
+     * first sync of the lists.
      *
      * The master token is stored once Google has accepted it. If only the Keep
-     * part fails afterwards, the login stays stored and can be re-tested
-     * without fetching a new cookie, which is only valid for a few minutes.
+     * part fails afterwards, the login stays stored and [refresh] can be tried
+     * again without a new login: the cookie is used up.
      */
-    fun connect(email: String, token: Secret): Connected {
+    fun connect(email: String, token: Secret): KeepInbox.Overview {
         val trimmedEmail = email.trim()
         val raw = token.expose().trim()
         val androidId = accounts.androidId()
@@ -56,46 +51,24 @@ class KeepSetup(
         // save() drops any cached access token of an earlier login; store the new one after it.
         accounts.save(account)
         accounts.saveAccessToken(accessToken)
-        return Connected(trimmedEmail, listTitles(apiFactory(KeepTokenProvider(auth, account, accounts))))
+        return inbox.refresh(apiFactory(KeepTokenProvider(auth, account, accounts)), account.email)
     }
 
-    /** Re-tests the stored login. */
-    fun testStored(): Connected {
+    /** Fetches what changed in Keep since the last time. */
+    fun refresh(): KeepInbox.Overview {
         val account = (accounts.load() as? KeepAccountStore.State.Ready)?.account
             ?: throw IllegalStateException("Not set up")
-        val tokens = KeepTokenProvider(auth, account, accounts)
-        return Connected(account.email, listTitles(apiFactory(tokens)))
+        return inbox.refresh(apiFactory(KeepTokenProvider(auth, account, accounts)), account.email)
     }
 
-    private fun listTitles(api: KeepApi): List<String> {
-        val nodes = fetchAll(api)
-        return KeepNodes.liveLists(nodes.values).map { KeepNodes.title(it).ifBlank { "(ohne Titel)" } }.sorted()
-    }
-
-    /** All nodes, by ID; a later page's version of a node replaces an earlier one. */
-    private fun fetchAll(api: KeepApi): Map<String, JsonObject> {
-        val nodes = LinkedHashMap<String, JsonObject>()
-        var version: String? = null
-        var restarted = false
-        repeat(MAX_PAGES) {
-            val page = api.changes(version)
-            if (page.forceFullResync) {
-                if (restarted) throw KeepApiException.UnexpectedResponse("forceFullResync twice")
-                restarted = true
-                nodes.clear()
-                version = null
-                return@repeat
-            }
-            page.nodes.forEach { node -> KeepNodes.id(node)?.let { nodes[it] = node } }
-            version = page.toVersion
-            if (!page.truncated) return nodes
-        }
-        throw KeepApiException.UnexpectedResponse("more than $MAX_PAGES pages")
+    /** Forgets the tokens and the local copy of the lists. */
+    fun signOut() {
+        accounts.signOut()
+        inbox.reset()
     }
 
     companion object {
         const val OAUTH_PREFIX = "oauth2_4/"
         const val MASTER_PREFIX = "aas_et/"
-        private const val MAX_PAGES = 200
     }
 }

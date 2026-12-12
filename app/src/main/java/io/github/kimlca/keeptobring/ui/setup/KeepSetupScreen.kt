@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,21 +29,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kimlca.keeptobring.R
+import io.github.kimlca.keeptobring.keep.KeepInbox
 import io.github.kimlca.keeptobring.keep.auth.KeepAccountStore
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** Login state and the inbox list, for the home screen. */
+@Composable
+fun KeepSection(state: KeepSetupUiState, viewModel: KeepSetupViewModel, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AccountCard(state, viewModel)
+        val overview = state.overview
+        if (state.account is KeepAccountStore.State.Ready && overview != null && overview.fetchedAt != null) {
+            InboxCard(overview, state.busy, viewModel::selectList)
+        }
+    }
+}
 
 @Composable
-fun KeepSetupCard(
-    modifier: Modifier = Modifier,
-    viewModel: KeepSetupViewModel = viewModel(),
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    Card(modifier = modifier.fillMaxWidth()) {
+private fun AccountCard(state: KeepSetupUiState, viewModel: KeepSetupViewModel) {
+    Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -48,12 +64,26 @@ fun KeepSetupCard(
             Text(stringResource(R.string.keep_title), style = MaterialTheme.typography.titleLarge)
             when (val account = state.account) {
                 null -> CircularProgressIndicator()
-                is KeepAccountStore.State.Ready -> ConnectedAccount(
-                    email = account.account.email,
-                    busy = state.busy,
-                    onTest = viewModel::testStored,
-                    onSignOut = viewModel::signOut,
-                )
+                is KeepAccountStore.State.Ready -> {
+                    Text(stringResource(R.string.keep_connected_as, account.account.email))
+                    state.overview?.fetchedAt?.let { fetchedAt ->
+                        Text(
+                            pluralStringResource(
+                                R.plurals.keep_status, state.overview.lists.size,
+                                state.overview.lists.size, formatTime(fetchedAt),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = viewModel::refresh, enabled = !state.busy) {
+                            Text(stringResource(R.string.keep_refresh))
+                        }
+                        OutlinedButton(onClick = viewModel::signOut, enabled = !state.busy) {
+                            Text(stringResource(R.string.keep_sign_out))
+                        }
+                    }
+                }
                 is KeepAccountStore.State.NeedsLogin -> {
                     Text(stringResource(R.string.keep_needs_login), color = MaterialTheme.colorScheme.error)
                     SignIn(state, account.email.orEmpty(), viewModel)
@@ -66,13 +96,104 @@ fun KeepSetupCard(
 }
 
 @Composable
-private fun ConnectedAccount(email: String, busy: Boolean, onTest: () -> Unit, onSignOut: () -> Unit) {
-    Text(stringResource(R.string.keep_connected_as, email))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = onTest, enabled = !busy) { Text(stringResource(R.string.keep_test)) }
-        OutlinedButton(onClick = onSignOut, enabled = !busy) { Text(stringResource(R.string.keep_sign_out)) }
+private fun InboxCard(overview: KeepInbox.Overview, busy: Boolean, onSelect: (String?) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val selected = overview.selected
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.inbox_title), style = MaterialTheme.typography.titleLarge)
+            if (overview.selectedMissing) {
+                Text(stringResource(R.string.inbox_missing), color = MaterialTheme.colorScheme.error)
+            }
+            if (selected == null || choosing) {
+                Text(stringResource(R.string.inbox_choose), style = MaterialTheme.typography.bodyMedium)
+                overview.lists.forEach { list ->
+                    ListChoice(list, list.id == selected?.id, enabled = !busy) {
+                        onSelect(list.id)
+                        choosing = false
+                    }
+                }
+                if (choosing) TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.login_cancel)) }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        listTitle(selected),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { choosing = true }, enabled = !busy) {
+                        Text(stringResource(R.string.inbox_change))
+                    }
+                }
+                InboxPreview(overview)
+            }
+        }
     }
 }
+
+@Composable
+private fun ListChoice(list: KeepInbox.ListSummary, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        Column(modifier = Modifier.padding(start = 12.dp)) {
+            Text(listTitle(list), style = MaterialTheme.typography.bodyLarge)
+            val details = buildList {
+                add(pluralStringResource(R.plurals.inbox_open_count, list.openCount, list.openCount))
+                if (list.archived) add(stringResource(R.string.inbox_archived))
+                if (list.preview.isNotEmpty()) add(list.preview.joinToString(", "))
+            }
+            Text(
+                details.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InboxPreview(overview: KeepInbox.Overview) {
+    Text(
+        pluralStringResource(R.plurals.inbox_would_transfer, overview.open.size, overview.open.size),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    overview.open.forEach { item ->
+        // Shown exactly as stored in Keep (in quotes), to see how Gemini writes entries.
+        Text(
+            (if (item.indented) "    ↳ " else "• ") + "„${item.text}“",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    if (overview.checked.isNotEmpty()) {
+        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+        Text(
+            pluralStringResource(R.plurals.inbox_checked, overview.checked.size, overview.checked.size),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    Text(
+        stringResource(R.string.inbox_read_only),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun listTitle(list: KeepInbox.ListSummary): String =
+    list.title.ifEmpty { stringResource(R.string.inbox_untitled) }
+
+private fun formatTime(instant: Instant): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(instant)
 
 @Composable
 private fun SignIn(state: KeepSetupUiState, knownEmail: String, viewModel: KeepSetupViewModel) {
@@ -150,12 +271,5 @@ private fun Status(state: KeepSetupUiState) {
             stringResource(state.error.res, *state.error.args.toTypedArray()),
             color = MaterialTheme.colorScheme.error,
         )
-        state.connected != null -> {
-            val titles = state.connected.listTitles
-            Text(pluralStringResource(R.plurals.keep_lists_found, titles.size, titles.size))
-            if (titles.isNotEmpty()) {
-                Text(titles.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-            }
-        }
     }
 }

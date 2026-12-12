@@ -18,7 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.kimlca.keeptobring.ui.setup.GoogleLoginScreen
-import io.github.kimlca.keeptobring.ui.setup.KeepSetupCard
+import io.github.kimlca.keeptobring.ui.setup.KeepSection
+import io.github.kimlca.keeptobring.ui.setup.KeepSetupUiState
 import io.github.kimlca.keeptobring.ui.setup.KeepSetupViewModel
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
@@ -47,7 +48,7 @@ class MainActivity : ComponentActivity() {
                             modifier = content,
                         )
                     } else {
-                        HomeScreen(keepSetup, modifier = content)
+                        HomeScreen(state, keepSetup, modifier = content)
                     }
                 }
             }
@@ -56,7 +57,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun HomeScreen(keepSetup: KeepSetupViewModel, modifier: Modifier = Modifier) {
+fun HomeScreen(state: KeepSetupUiState, keepSetup: KeepSetupViewModel, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -69,7 +70,7 @@ fun HomeScreen(keepSetup: KeepSetupViewModel, modifier: Modifier = Modifier) {
             text = stringResource(R.string.home_tagline),
             style = MaterialTheme.typography.bodyLarge,
         )
-        KeepSetupCard(viewModel = keepSetup)
+        KeepSection(state, keepSetup)
     }
 }
 

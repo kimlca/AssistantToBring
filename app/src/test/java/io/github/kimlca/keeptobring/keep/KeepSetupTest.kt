@@ -20,6 +20,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.io.IOException
 
 class KeepSetupTest {
@@ -31,12 +32,14 @@ class KeepSetupTest {
     private val transport = FakeAuthTransport()
     private lateinit var accounts: KeepAccountStore
     private lateinit var setup: KeepSetup
+    private lateinit var inbox: KeepInbox
 
     @Before
     fun setUp() {
         server.start()
         accounts = KeepAccountStore(SecretStore(tmp.root, SoftwareAesGcm()))
-        setup = KeepSetup(accounts, GoogleAuthClient(transport)) { tokens ->
+        inbox = KeepInbox(KeepStateStore(File(tmp.root, "state.json")))
+        setup = KeepSetup(accounts, GoogleAuthClient(transport), inbox) { tokens ->
             KeepApi(OkHttpClient(), tokens, server.url("/notes/v1/"))
         }
     }
@@ -52,16 +55,16 @@ class KeepSetupTest {
         transport.reply(200, "Token=aas_et/MASTER\n")
         accessTokenOk()
         keep("""{"toVersion":"v1","truncated":true,"nodes":[
-            {"id":"l1","type":"LIST","title":"Posteingang"},
-            {"id":"l2","type":"LIST","title":"Alt"},
+            {"id":"l1","type":"LIST","parentId":"root","title":"Posteingang"},
+            {"id":"l2","type":"LIST","parentId":"root","title":"Alt"},
             {"id":"i1","type":"LIST_ITEM","parentId":"l1","text":"Milch"}]}""")
         keep("""{"toVersion":"v2","truncated":false,"nodes":[
-            {"id":"l2","type":"LIST","title":"Alt","timestamps":{"trashed":"2026-11-01T00:00:00.000Z"}},
-            {"id":"l3","type":"LIST","title":"Baumarkt"}]}""")
+            {"id":"l2","type":"LIST","parentId":"root","title":"Alt","timestamps":{"trashed":"2026-11-01T00:00:00.000Z"}},
+            {"id":"l3","type":"LIST","parentId":"root","title":"Baumarkt"}]}""")
 
         val result = setup.connect(" me@example.com ", Secret(" oauth2_4/COOKIE "))
 
-        assertEquals(KeepSetup.Connected("me@example.com", listOf("Baumarkt", "Posteingang")), result)
+        assertEquals(listOf("Baumarkt", "Posteingang"), result.lists.map { it.title })
         assertEquals("oauth2_4/COOKIE", transport.sent[0]["Token"])
         assertEquals("aas_et/MASTER", transport.sent[1]["EncryptedPasswd"])
         val ready = accounts.load() as KeepAccountStore.State.Ready
@@ -109,18 +112,28 @@ class KeepSetupTest {
         expect<KeepApiException.Http> { setup.connect("me@example.com", Secret("aas_et/M")) }
         assertTrue(accounts.load() is KeepAccountStore.State.Ready)
 
-        keep("""{"toVersion":"v1","nodes":[{"id":"l1","type":"LIST","title":""}]}""")
-        assertEquals(listOf("(ohne Titel)"), setup.testStored().listTitles)
+        keep("""{"toVersion":"v1","nodes":[{"id":"l1","type":"LIST","parentId":"root","title":""}]}""")
+        assertEquals(listOf(""), setup.refresh().lists.map { it.title })
         assertEquals(1, transport.sent.size) // cached access token reused
+    }
+
+    @Test
+    fun `sign out forgets tokens and the local lists`() {
+        accessTokenOk()
+        keep("""{"toVersion":"v1","nodes":[{"id":"l","type":"LIST","parentId":"root","title":"A"}]}""")
+        setup.connect("me@example.com", Secret("aas_et/M"))
+        setup.signOut()
+        assertEquals(KeepAccountStore.State.NeedsLogin("me@example.com"), accounts.load())
+        assertTrue(inbox.overview().lists.isEmpty())
     }
 
     @Test
     fun `forceFullResync restarts from scratch once`() {
         accessTokenOk()
-        keep("""{"toVersion":"v1","truncated":true,"nodes":[{"id":"x","type":"LIST","title":"Stale"}]}""")
+        keep("""{"toVersion":"v1","truncated":true,"nodes":[{"id":"x","type":"LIST","parentId":"root","title":"Stale"}]}""")
         keep("""{"toVersion":"v2","forceFullResync":true}""")
-        keep("""{"toVersion":"v9","nodes":[{"id":"y","type":"LIST","title":"Fresh"}]}""")
-        assertEquals(listOf("Fresh"), setup.connect("me@example.com", Secret("aas_et/M")).listTitles)
+        keep("""{"toVersion":"v9","nodes":[{"id":"y","type":"LIST","parentId":"root","title":"Fresh"}]}""")
+        assertEquals(listOf("Fresh"), setup.connect("me@example.com", Secret("aas_et/M")).lists.map { it.title })
         server.takeRequest(); server.takeRequest()
         assertTrue(!server.takeRequest().body!!.utf8().contains("targetVersion"))
     }

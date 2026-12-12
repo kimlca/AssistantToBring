@@ -2,7 +2,6 @@ package io.github.kimlca.keeptobring.core
 
 import android.content.Context
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
@@ -39,17 +38,7 @@ class SecretStore(
     fun write(name: String, secret: Secret) {
         val target = fileFor(name)
         val blob = cipher.encrypt(secret.expose().toByteArray(Charsets.UTF_8), aad(name))
-        directory.mkdirs()
-        val temp = File(directory, "${target.name}.tmp")
-        try {
-            FileOutputStream(temp).use { out ->
-                out.write(blob)
-                out.fd.sync()
-            }
-            if (!temp.renameTo(target)) throw IOException("Could not replace ${target.name}")
-        } finally {
-            temp.delete()
-        }
+        writeAtomically(target, blob)
     }
 
     @Synchronized

@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.kimlca.keeptobring.KeepToBringApp
 import io.github.kimlca.keeptobring.R
 import io.github.kimlca.keeptobring.core.Secret
-import io.github.kimlca.keeptobring.keep.KeepSetup
+import io.github.kimlca.keeptobring.keep.KeepInbox
 import io.github.kimlca.keeptobring.keep.api.KeepApiException
 import io.github.kimlca.keeptobring.keep.auth.KeepAccountStore
 import io.github.kimlca.keeptobring.keep.auth.KeepAuthException
@@ -25,7 +25,8 @@ data class UiText(@param:StringRes val res: Int, val args: List<Any> = emptyList
 data class KeepSetupUiState(
     val account: KeepAccountStore.State? = null,
     val busy: Boolean = false,
-    val connected: KeepSetup.Connected? = null,
+    /** Local copy of the lists; shown right away, refreshed on demand. */
+    val overview: KeepInbox.Overview? = null,
     val error: UiText? = null,
     /** The Google login page is showing. */
     val loginOpen: Boolean = false,
@@ -39,12 +40,16 @@ class KeepSetupViewModel(application: Application) : AndroidViewModel(applicatio
     private val _state = MutableStateFlow(KeepSetupUiState())
     val state: StateFlow<KeepSetupUiState> = _state.asStateFlow()
 
-    init {
-        run { container.keepAccounts.load() }
-    }
-
     /** Token from the in-app login, held only until the e-mail address is known. */
     private var pendingToken: Secret? = null
+
+    init {
+        // Logged in but never synced (e.g. right after an update): load the lists once.
+        run {
+            val ready = container.keepAccounts.load() is KeepAccountStore.State.Ready
+            if (ready && container.keepInbox.overview().fetchedAt == null) container.keepSetup.refresh() else null
+        }
+    }
 
     fun connect(email: String, token: String) = connect(email, Secret(token))
 
@@ -52,9 +57,24 @@ class KeepSetupViewModel(application: Application) : AndroidViewModel(applicatio
         run { container.keepSetup.connect(email, token) }
     }
 
+    fun refresh() {
+        run { container.keepSetup.refresh() }
+    }
+
+    fun selectList(listId: String?) {
+        run { container.keepInbox.select(listId) }
+    }
+
+    fun signOut() {
+        run {
+            container.keepSetup.signOut()
+            null
+        }
+    }
+
     fun openLogin() {
         if (_state.value.busy) return
-        _state.update { it.copy(loginOpen = true, error = null, connected = null) }
+        _state.update { it.copy(loginOpen = true, error = null) }
     }
 
     fun closeLogin() {
@@ -80,25 +100,21 @@ class KeepSetupViewModel(application: Application) : AndroidViewModel(applicatio
         connect(email, token)
     }
 
-    fun testStored() {
-        run { container.keepSetup.testStored() }
-    }
-
-    fun signOut() {
-        run { container.keepAccounts.signOut() }
-    }
-
-    private fun run(block: () -> Any) {
+    /** Runs [block] off the main thread, then reloads account and local lists. */
+    private fun run(block: () -> KeepInbox.Overview?) {
         if (_state.value.busy) return
-        _state.update { it.copy(busy = true, error = null, connected = null) }
+        _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching(block) }
-            val account = withContext(Dispatchers.IO) { runCatching { container.keepAccounts.load() }.getOrNull() }
+            val (account, overview) = withContext(Dispatchers.IO) {
+                runCatching { container.keepAccounts.load() }.getOrNull() to
+                    (result.getOrNull() ?: runCatching { container.keepInbox.overview() }.getOrNull())
+            }
             _state.update {
                 it.copy(
                     account = account,
                     busy = false,
-                    connected = result.getOrNull() as? KeepSetup.Connected,
+                    overview = overview,
                     error = result.exceptionOrNull()?.let(::describe),
                 )
             }

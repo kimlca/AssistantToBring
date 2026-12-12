@@ -20,7 +20,8 @@ Gemini ──► Google-Keep-Liste ("Posteingang") ──► KeepToBring ──�
 |---|---|---|
 | 1 | Projekt-Setup (Kotlin, Gradle KTS, Compose) | erledigt |
 | 2 | `Secret` + `SecretStore`: Zugangsdaten AES-256-GCM-verschlüsselt mit Android-Keystore-Schlüssel | erledigt (JVM-Tests); Keystore-Test auf Gerät offen |
-| 3 | Keep-Anmeldung (eigener Nachbau von gpsoauth) mit Google-Login direkt in der App, „Verbindung testen“ zählt die Keep-Listen | gebaut, JVM-Tests grün; **K1: Test auf deinem Gerät offen** |
+| 3 | Keep-Anmeldung (eigener Nachbau von gpsoauth) mit Google-Login direkt in der App | erledigt, **K1 auf dem Gerät bestanden** (23 Listen gelesen) |
+| 4 | Lokaler Keep-Stand mit inkrementellem Abgleich, Auswahl der Posteingangs-Liste, Vorschau der Einträge, die übertragen würden | gebaut, JVM-Tests grün; **K2: Test auf deinem Gerät offen** |
 | – | Plan Keep-Anbindung: [docs/keep-integration-plan.md](docs/keep-integration-plan.md) | zur Abstimmung |
 
 ## Keep verbinden (K1)
@@ -37,6 +38,10 @@ Alles auf dem Handy, kein PC nötig:
 Die App bekommt dabei nie das Passwort zu sehen, nur das Cookie `oauth_token`,
 das Google nach dem Login setzt. Danach löscht sie alle Cookies der
 Anmeldeseite wieder.
+
+Danach unter **Posteingangs-Liste** die Liste wählen, in die Gemini schreibt.
+Die App zeigt deren offene Einträge genau so, wie sie in Keep stehen. Noch
+wird nichts übertragen oder gelöscht (K2: nur lesen).
 
 Ausweichweg unter „Erweitert“: ein Token von Hand einfügen (`oauth2_4/…` oder
 `aas_et/…`). Geht etwas schief, steht die Fehlerklasse in der App
