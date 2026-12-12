@@ -21,7 +21,7 @@ Gemini ──► Google-Keep-Liste ("Posteingang") ──► KeepToBring ──�
 | 1 | Projekt-Setup (Kotlin, Gradle KTS, Compose) | erledigt |
 | 2 | `Secret` + `SecretStore`: Zugangsdaten AES-256-GCM-verschlüsselt mit Android-Keystore-Schlüssel | erledigt (JVM-Tests); Keystore-Test auf Gerät offen |
 | 3 | Keep-Anmeldung (eigener Nachbau von gpsoauth) mit Google-Login direkt in der App | erledigt, **K1 auf dem Gerät bestanden** (23 Listen gelesen) |
-| – | Plan Alexa-Einkaufsliste als zweite Quelle: [docs/alexa-integration-plan.md](docs/alexa-integration-plan.md) | zur Abstimmung |
+| 5 | Alexa-Einkaufsliste als zweite Quelle ([Plan](docs/alexa-integration-plan.md)): Amazon-Anmeldung in der App, Liste wählen, Vorschau | gebaut, JVM-Tests grün; **A1: Test auf deinem Gerät offen** |
 | 4 | Lokaler Keep-Stand mit inkrementellem Abgleich, Auswahl der Posteingangs-Liste, Vorschau der Einträge, die übertragen würden | gebaut, JVM-Tests grün; **K2: Test auf deinem Gerät offen** |
 | – | Plan Keep-Anbindung: [docs/keep-integration-plan.md](docs/keep-integration-plan.md) | zur Abstimmung |
 
@@ -48,6 +48,19 @@ Ausweichweg unter „Erweitert“: ein Token von Hand einfügen (`oauth2_4/…` 
 `aas_et/…`). Geht etwas schief, steht die Fehlerklasse in der App
 (z. B. `BadAuthentication`). Die genügt zur Diagnose. Tokens nirgends sonst
 eingeben oder weitergeben.
+
+## Alexa verbinden (A1)
+
+1. In der App unter **Amazon Alexa** auf „Mit Amazon anmelden“ tippen. Amazons
+   eigene Anmeldeseite öffnet sich (inklusive Zwei-Faktor-Code, falls aktiv).
+2. Nach der Anmeldung schließt die App die Seite selbst, registriert sich bei
+   Amazon als Gerät „KeepToBring“ und liest die Alexa-Listen.
+3. Unter **Alexa-Liste** die Liste wählen (normalerweise die „Einkaufsliste“).
+   Die App zeigt ihre aktiven Einträge. Noch wird nichts übertragen oder gelöscht.
+
+Abmelden in der App löscht den Zugang auf dem Handy. Ganz ungültig wird er,
+wenn du „KeepToBring“ in deinem Amazon-Konto unter *Inhalte und Geräte →
+Geräte* abmeldest.
 
 ## Technik
 
@@ -85,6 +98,6 @@ am Compose-Compiler-Plugin 2.5.0 scheitert (siehe `gradle.properties`).
 
 ## Hinweis
 
-Sowohl die Keep- als auch die Bring!-Anbindung nutzen **inoffizielle** APIs.
+Die Keep-, Alexa- und Bring!-Anbindungen nutzen **inoffizielle** APIs.
 Sie können jederzeit ohne Vorwarnung brechen. Die App ist deshalb so gebaut,
 dass ein Fehler sichtbar wird und kein Eintrag verloren geht.

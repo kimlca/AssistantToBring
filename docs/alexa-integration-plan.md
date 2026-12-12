@@ -1,6 +1,6 @@
 # Plan: Alexa-Einkaufsliste als zweite Quelle
 
-Status: **Entwurf zur Abstimmung, noch nicht implementiert.**
+Status: **abgestimmt (Alexa vor Bring!); A1 umgesetzt (Anmeldung, Listen lesen), Test auf dem Gerät offen.**
 Grundlage: Quellcode von [alexa-remote](https://github.com/Apollon77/alexa-remote)
 8.2.0 (12.12.2026) und [alexa-cookie2](https://github.com/Apollon77/alexa-cookie)
 (beide MIT-lizenziert, Basis der Alexa-Anbindung von ioBroker und Home

@@ -17,6 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.kimlca.keeptobring.ui.alexa.AlexaSection
+import io.github.kimlca.keeptobring.ui.alexa.AlexaUiState
+import io.github.kimlca.keeptobring.ui.alexa.AlexaViewModel
+import io.github.kimlca.keeptobring.ui.alexa.AmazonLoginScreen
 import io.github.kimlca.keeptobring.ui.setup.GoogleLoginScreen
 import io.github.kimlca.keeptobring.ui.setup.KeepSection
 import io.github.kimlca.keeptobring.ui.setup.KeepSetupUiState
@@ -36,19 +40,30 @@ class MainActivity : ComponentActivity() {
             KeepToBringTheme {
                 val keepSetup: KeepSetupViewModel = viewModel()
                 val state by keepSetup.state.collectAsStateWithLifecycle()
+                val alexa: AlexaViewModel = viewModel()
+                val alexaState by alexa.state.collectAsStateWithLifecycle()
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     val content = Modifier
                         .padding(innerPadding)
                         .consumeWindowInsets(innerPadding)
                         .imePadding()
-                    if (state.loginOpen) {
+                    val amazonLogin = alexaState.login
+                    if (amazonLogin != null) {
+                        AmazonLoginScreen(
+                            url = amazonLogin.request.url,
+                            device = amazonLogin.device,
+                            onCode = alexa::onCode,
+                            onCancel = alexa::closeLogin,
+                            modifier = content,
+                        )
+                    } else if (state.loginOpen) {
                         GoogleLoginScreen(
                             onToken = keepSetup::onLoginToken,
                             onCancel = keepSetup::closeLogin,
                             modifier = content,
                         )
                     } else {
-                        HomeScreen(state, keepSetup, modifier = content)
+                        HomeScreen(state, keepSetup, alexaState, alexa, modifier = content)
                     }
                 }
             }
@@ -57,7 +72,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun HomeScreen(state: KeepSetupUiState, keepSetup: KeepSetupViewModel, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    state: KeepSetupUiState,
+    keepSetup: KeepSetupViewModel,
+    alexaState: AlexaUiState,
+    alexa: AlexaViewModel,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -71,6 +92,7 @@ fun HomeScreen(state: KeepSetupUiState, keepSetup: KeepSetupViewModel, modifier:
             style = MaterialTheme.typography.bodyLarge,
         )
         KeepSection(state, keepSetup)
+        AlexaSection(alexaState, alexa)
     }
 }
 

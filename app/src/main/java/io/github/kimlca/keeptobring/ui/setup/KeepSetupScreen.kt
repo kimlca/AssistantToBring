@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -15,7 +14,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,14 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.kimlca.keeptobring.R
 import io.github.kimlca.keeptobring.keep.KeepInbox
 import io.github.kimlca.keeptobring.keep.auth.KeepAccountStore
+import io.github.kimlca.keeptobring.ui.common.ChoiceRow
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -136,29 +133,12 @@ private fun InboxCard(overview: KeepInbox.Overview, busy: Boolean, onSelect: (St
 
 @Composable
 private fun ListChoice(list: KeepInbox.ListSummary, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Column(modifier = Modifier.padding(start = 12.dp)) {
-            Text(listTitle(list), style = MaterialTheme.typography.bodyLarge)
-            val details = buildList {
-                add(pluralStringResource(R.plurals.inbox_open_count, list.openCount, list.openCount))
-                if (list.archived) add(stringResource(R.string.inbox_archived))
-                if (list.preview.isNotEmpty()) add(list.preview.joinToString(", "))
-            }
-            Text(
-                details.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    val details = buildList {
+        add(pluralStringResource(R.plurals.inbox_open_count, list.openCount, list.openCount))
+        if (list.archived) add(stringResource(R.string.inbox_archived))
+        if (list.preview.isNotEmpty()) add(list.preview.joinToString(", "))
     }
+    ChoiceRow(listTitle(list), details.joinToString(" · "), selected, enabled, onClick)
 }
 
 @Composable
@@ -192,7 +172,7 @@ private fun InboxPreview(overview: KeepInbox.Overview) {
 private fun listTitle(list: KeepInbox.ListSummary): String =
     list.title.ifEmpty { stringResource(R.string.inbox_untitled) }
 
-private fun formatTime(instant: Instant): String =
+internal fun formatTime(instant: Instant): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(instant)
 
 @Composable

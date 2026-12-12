@@ -57,4 +57,28 @@
     <string name="error_keep_http">Keep-Fehler: HTTP %1$d</string>
     <string name="error_keep_unexpected">Keep antwortet anders als erwartet. Die inoffizielle API hat sich womöglich geändert.</string>
     <string name="error_internal">Interner Fehler: %1$s</string>
+
+    <string name="alexa_title">Amazon Alexa</string>
+    <string name="alexa_sign_in_intro">Melde dich bei Amazon an, um die Alexa-Einkaufsliste mit zu übertragen. Die Anmeldung läuft über Amazons eigene Seite (auch mit Zwei-Faktor-Code). Die App erscheint danach in deinem Amazon-Konto unter „Geräte“ als „KeepToBring“ und lässt sich dort jederzeit abmelden.</string>
+    <string name="alexa_sign_in">Mit Amazon anmelden</string>
+    <string name="alexa_needs_login">Die gespeicherte Amazon-Anmeldung ist nicht mehr lesbar. Bitte neu anmelden.</string>
+    <string name="alexa_connected">Angemeldet bei %1$s</string>
+    <string name="alexa_working">Verbinde mit Alexa …</string>
+    <string name="amazon_login_title">Amazon-Anmeldung</string>
+    <string name="alexa_inbox_title">Alexa-Liste</string>
+    <string name="alexa_inbox_choose">Aus welcher Alexa-Liste soll später nach Bring! übertragen werden?</string>
+    <string name="alexa_shopping_list">Einkaufsliste</string>
+    <string name="alexa_todo_list">To-do-Liste</string>
+    <string name="alexa_incomplete">Alexa meldet mehr Einträge, als geliefert wurden. Die Vorschau ist unvollständig. Bitte melden.</string>
+    <plurals name="alexa_completed">
+        <item quantity="one">%d erledigter Eintrag bleibt unverändert in Alexa.</item>
+        <item quantity="other">%d erledigte Einträge bleiben unverändert in Alexa.</item>
+    </plurals>
+    <string name="alexa_read_only">Vorschau: Noch wird nichts übertragen und nichts in Alexa gelöscht.</string>
+    <string name="alexa_error_refused">Amazon hat die Anmeldung abgelehnt (%1$s). Bitte neu anmelden.</string>
+    <string name="alexa_error_csrf">Anmeldung geklappt, aber die Alexa-Seite hat kein Sicherheits-Token (csrf) geliefert.</string>
+    <string name="alexa_error_unexpected">Alexa antwortet anders als erwartet (%1$s). Die inoffizielle API hat sich womöglich geändert.</string>
+    <string name="alexa_error_unauthorized">Alexa verweigert den Zugriff, auch mit frischen Cookies. Bitte neu anmelden.</string>
+    <string name="alexa_error_rate_limited">Alexa meldet zu viele Anfragen. Bitte später erneut versuchen.</string>
+    <string name="alexa_error_http">Alexa-Fehler: HTTP %1$d</string>
 </resources>
