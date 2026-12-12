@@ -19,6 +19,7 @@ Gemini ──► Google-Keep-Liste ("Posteingang") ──► KeepToBring ──�
 | Schritt | Inhalt | Status |
 |---|---|---|
 | 1 | Projekt-Setup (Kotlin, Gradle KTS, Compose) | erledigt |
+| 2 | `Secret` + `SecretStore`: Zugangsdaten AES-256-GCM-verschlüsselt mit Android-Keystore-Schlüssel | erledigt (JVM-Tests); Keystore-Test auf Gerät offen |
 | – | Plan Keep-Anbindung: [docs/keep-integration-plan.md](docs/keep-integration-plan.md) | zur Abstimmung |
 
 ## Technik
@@ -40,6 +41,8 @@ nicht eingecheckt.
 ./gradlew assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew lintDebug
 ./gradlew assembleRelease    # minifiziert (R8), noch unsigniert
+./gradlew testDebugUnitTest  # Unit-Tests auf der JVM
+./gradlew connectedDebugAndroidTest  # Tests gegen den echten Keystore, Handy per USB nötig
 ```
 
 Der Gradle-Konfigurations-Cache ist abgeschaltet, weil der Release-Build sonst
