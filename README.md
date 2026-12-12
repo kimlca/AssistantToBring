@@ -21,6 +21,7 @@ Gemini ──► Google-Keep-Liste ("Posteingang") ──► KeepToBring ──�
 | 1 | Projekt-Setup (Kotlin, Gradle KTS, Compose) | erledigt |
 | 2 | `Secret` + `SecretStore`: Zugangsdaten AES-256-GCM-verschlüsselt mit Android-Keystore-Schlüssel | erledigt (JVM-Tests); Keystore-Test auf Gerät offen |
 | 3 | Keep-Anmeldung (eigener Nachbau von gpsoauth) mit Google-Login direkt in der App | erledigt, **K1 auf dem Gerät bestanden** (23 Listen gelesen) |
+| – | Plan Alexa-Einkaufsliste als zweite Quelle: [docs/alexa-integration-plan.md](docs/alexa-integration-plan.md) | zur Abstimmung |
 | 4 | Lokaler Keep-Stand mit inkrementellem Abgleich, Auswahl der Posteingangs-Liste, Vorschau der Einträge, die übertragen würden | gebaut, JVM-Tests grün; **K2: Test auf deinem Gerät offen** |
 | – | Plan Keep-Anbindung: [docs/keep-integration-plan.md](docs/keep-integration-plan.md) | zur Abstimmung |
 
