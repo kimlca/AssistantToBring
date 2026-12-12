@@ -31,6 +31,7 @@ settings.
 | 4 | Local Keep copy with incremental sync, choice of the inbox list, preview of the items that would be moved | built, JVM tests green; **K2: device test pending** |
 | 5 | Alexa shopping list as a second source ([plan](docs/alexa-integration-plan.md)): Amazon sign-in in the app, choose list, preview | built, JVM tests green; **A1: device test pending** |
 | 6 | Rename to AssistantToBring, signed releases, English/German UI | done |
+| 7 | Bring! as the target ([plan](docs/bring-integration-plan.md)): sign-in, choose the target list, add a test item with catalog matching | built, JVM tests green; **B: device test pending** |
 | – | Keep integration plan: [docs/keep-integration-plan.md](docs/keep-integration-plan.md) | under discussion |
 
 ## Connect Keep (K1)
@@ -68,6 +69,26 @@ tokens anywhere else.
 Signing out in the app deletes the access on the phone. It becomes fully
 invalid when you deregister "AssistantToBring" in your Amazon account under
 *Content and Devices → Devices*.
+
+## Connect Bring! (B)
+
+1. Under **Bring!** enter the e-mail address and password of your Bring!
+   account and tap "Sign in". Bring! has no sign-in page the app could show,
+   so the app sends both to Bring! once. The password is not stored; the app
+   keeps only the refresh token Bring! returns (encrypted, like the other
+   credentials). If you sign in to Bring! with Google or Apple, first set a
+   password in the Bring! app ("Forgot password").
+2. Choose the target list under **Bring! list**. For the first test, create a
+   separate list in Bring! (e.g. "Test").
+3. Under **Test item** type something like `2 Liter Milch` or `sahne`. The app
+   shows how it maps the text (catalog article plus specification, or an own
+   item), adds it and reads the list again to confirm. The item should appear
+   in the Bring! app with its icon.
+
+Item names are matched against Bring!'s article catalog in the language of the
+list (e.g. "Sahne" in a German list is the catalog article "Rahm"). The app
+loads that dictionary from `web.getbring.com` and keeps it for 30 days. Without
+it, texts go to Bring! unchanged.
 
 ## Technology
 

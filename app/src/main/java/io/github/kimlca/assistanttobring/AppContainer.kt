@@ -6,6 +6,12 @@ import io.github.kimlca.assistanttobring.alexa.AlexaSetup
 import io.github.kimlca.assistanttobring.alexa.api.AlexaListsApi
 import io.github.kimlca.assistanttobring.alexa.auth.AlexaAccountStore
 import io.github.kimlca.assistanttobring.alexa.auth.AmazonAuthClient
+import io.github.kimlca.assistanttobring.bring.BringCatalog
+import io.github.kimlca.assistanttobring.bring.BringSetup
+import io.github.kimlca.assistanttobring.bring.BringTarget
+import io.github.kimlca.assistanttobring.bring.api.BringApi
+import io.github.kimlca.assistanttobring.bring.auth.BringAccountStore
+import io.github.kimlca.assistanttobring.bring.auth.BringAuthClient
 import io.github.kimlca.assistanttobring.core.SecretStore
 import io.github.kimlca.assistanttobring.keep.KeepInbox
 import io.github.kimlca.assistanttobring.keep.KeepSetup
@@ -50,4 +56,17 @@ class AppContainer(context: Context) {
     val alexaSetup = AlexaSetup(alexaAccounts, AmazonAuthClient(amazonClient), alexaInbox) { sessions ->
         AlexaListsApi(amazonClient, sessions)
     }
+
+    val bringAccounts = BringAccountStore(secrets)
+
+    val bringSetup = BringSetup(
+        accounts = bringAccounts,
+        auth = BringAuthClient(httpClient),
+        target = BringTarget(File(context.applicationContext.noBackupFilesDir, "bring_state.json")),
+        catalog = BringCatalog(
+            File(context.applicationContext.noBackupFilesDir, "bring_articles"),
+            BringCatalog.downloader(httpClient),
+        ),
+        apiFactory = { account, tokens -> BringApi(httpClient, account, tokens) },
+    )
 }

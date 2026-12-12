@@ -1,6 +1,6 @@
 package io.github.kimlca.assistanttobring.keep.api
 
-import io.github.kimlca.assistanttobring.keep.auth.AccessTokenSource
+import io.github.kimlca.assistanttobring.core.AccessTokenSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject

@@ -2,7 +2,7 @@ package io.github.kimlca.assistanttobring.keep
 
 import io.github.kimlca.assistanttobring.core.Secret
 import io.github.kimlca.assistanttobring.keep.api.KeepApi
-import io.github.kimlca.assistanttobring.keep.auth.AccessTokenSource
+import io.github.kimlca.assistanttobring.core.AccessTokenSource
 import io.github.kimlca.assistanttobring.keep.auth.GoogleAuthClient
 import io.github.kimlca.assistanttobring.keep.auth.KeepAccount
 import io.github.kimlca.assistanttobring.keep.auth.KeepAccountStore

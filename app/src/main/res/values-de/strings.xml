@@ -81,4 +81,47 @@
     <string name="alexa_error_unauthorized">Alexa verweigert den Zugriff, auch mit frischen Cookies. Bitte neu anmelden.</string>
     <string name="alexa_error_rate_limited">Alexa meldet zu viele Anfragen. Bitte später erneut versuchen.</string>
     <string name="alexa_error_http">Alexa-Fehler: HTTP %1$d</string>
+
+    <string name="bring_title">Bring!</string>
+    <string name="bring_sign_in_intro">Melde dich mit deinem Bring!-Konto an. Bring! hat keine Anmeldeseite, die die App anzeigen könnte. Deshalb schickt die App E-Mail-Adresse und Passwort einmal direkt an Bring!. Das Passwort wird nicht gespeichert, die App behält nur den Zugang, den Bring! dafür ausstellt.</string>
+    <string name="bring_email">Bring!-E-Mail-Adresse</string>
+    <string name="bring_password">Bring!-Passwort</string>
+    <string name="bring_sign_in">Anmelden</string>
+    <string name="bring_no_password_hint">Wenn du dich bei Bring! mit Google oder Apple anmeldest, hat dein Konto noch kein Passwort. Setze in der Bring!-App über „Passwort vergessen“ mit derselben E-Mail-Adresse eines.</string>
+    <string name="bring_needs_login">Die Bring!-Anmeldung ist abgelaufen oder nicht mehr lesbar. Bitte gib dein Passwort erneut ein.</string>
+    <string name="bring_working">Verbinde mit Bring! …</string>
+    <string name="bring_target_title">Bring!-Liste</string>
+    <string name="bring_target_choose">In welche Bring!-Liste sollen die Einträge? Für einen ersten Test am besten eine eigene, neue Liste (z. B. „Test“).</string>
+    <string name="bring_target_default">Deine Standardliste in Bring!</string>
+    <string name="bring_target_missing">Die gewählte Bring!-Liste gibt es nicht mehr. Bitte neu auswählen.</string>
+    <string name="bring_language">Artikelsprache %1$s · %2$s</string>
+    <plurals name="bring_catalog_size">
+        <item quantity="one">%d Katalogartikel bekannt</item>
+        <item quantity="other">%d Katalogartikel bekannt</item>
+    </plurals>
+    <string name="bring_catalog_missing">Katalog nicht geladen, Einträge gehen unverändert hinüber</string>
+    <plurals name="bring_on_list">
+        <item quantity="one">%d Eintrag auf der Liste:</item>
+        <item quantity="other">%d Einträge auf der Liste:</item>
+    </plurals>
+    <plurals name="bring_more">
+        <item quantity="one">… und %d weiterer</item>
+        <item quantity="other">… und %d weitere</item>
+    </plurals>
+    <string name="bring_test_title">Testartikel</string>
+    <string name="bring_test_intro">Fügt einen Artikel in die Bring!-Liste ein, so wie es die automatische Übertragung später tut. Probiere z. B. „2 Liter Milch“ oder ein einzelnes Wort.</string>
+    <string name="bring_test_label">Text des Eintrags</string>
+    <string name="bring_test_add">Zu „%1$s“ hinzufügen</string>
+    <string name="bring_mapped_catalog">Geht als Katalogartikel %1$s an Bring!</string>
+    <string name="bring_mapped_free">Geht als eigener Artikel %1$s an Bring!</string>
+    <string name="bring_with_spec">%1$s mit „%2$s“</string>
+    <string name="bring_test_confirmed">Erledigt. %1$s. Er steht jetzt auf der Liste „%2$s“.</string>
+    <string name="bring_test_not_found">Bring! hat den Artikel angenommen, beim erneuten Lesen steht er aber nicht auf der Liste „%2$s“ (%1$s). Bitte prüfe die Liste in der Bring!-App und melde das.</string>
+    <string name="bring_error_credentials">Bring! hat E-Mail-Adresse oder Passwort abgelehnt.</string>
+    <string name="bring_error_email">Bring! hat die E-Mail-Adresse nicht angenommen.</string>
+    <string name="bring_error_expired">Bring! akzeptiert die gespeicherte Anmeldung nicht mehr. Bitte melde dich erneut an.</string>
+    <string name="bring_error_unauthorized">Bring! verweigert den Zugriff, auch mit frischem Anmelde-Token. Bitte melde dich erneut an.</string>
+    <string name="bring_error_rate_limited">Bring! meldet zu viele Anfragen. Bitte versuche es später erneut.</string>
+    <string name="bring_error_http">Bring!-Fehler: HTTP %1$d</string>
+    <string name="bring_error_unexpected">Bring! antwortet anders als erwartet (%1$s). Möglicherweise hat sich die inoffizielle Schnittstelle geändert.</string>
 </resources>

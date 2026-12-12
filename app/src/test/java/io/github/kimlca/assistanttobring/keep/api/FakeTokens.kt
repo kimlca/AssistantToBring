@@ -1,7 +1,7 @@
 package io.github.kimlca.assistanttobring.keep.api
 
 import io.github.kimlca.assistanttobring.core.Secret
-import io.github.kimlca.assistanttobring.keep.auth.AccessTokenSource
+import io.github.kimlca.assistanttobring.core.AccessTokenSource
 
 class FakeTokens(vararg tokens: String) : AccessTokenSource {
     private val queue = ArrayDeque(tokens.toList())

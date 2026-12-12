@@ -1,16 +1,10 @@
 package io.github.kimlca.assistanttobring.keep.auth
 
+import io.github.kimlca.assistanttobring.core.AccessTokenSource
+import io.github.kimlca.assistanttobring.core.AccessToken
 import io.github.kimlca.assistanttobring.core.Secret
 import java.time.Clock
 import java.time.Duration
-
-/** Hands out a valid access token, fetching a new one when needed. */
-interface AccessTokenSource {
-    fun token(): Secret
-
-    /** The API refused [token] (HTTP 401): drop it so the next [token] call fetches a fresh one. */
-    fun invalidate(token: Secret)
-}
 
 /**
  * Caches the Keep access token (about an hour) so a sync run every 15 minutes

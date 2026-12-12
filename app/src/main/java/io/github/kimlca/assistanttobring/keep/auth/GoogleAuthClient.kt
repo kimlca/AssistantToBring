@@ -1,12 +1,10 @@
 package io.github.kimlca.assistanttobring.keep.auth
 
+import io.github.kimlca.assistanttobring.core.AccessToken
 import io.github.kimlca.assistanttobring.core.Secret
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
-
-/** A short-lived OAuth access token for the Keep API. */
-data class AccessToken(val token: Secret, val expiresAt: Instant)
 
 /**
  * Google Play services login, ported from gpsoauth

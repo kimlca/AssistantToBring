@@ -110,7 +110,7 @@ darunter Bring!.
 | Schritt | Inhalt | Prüfbar durch |
 |---|---|---|
 | **A1** | Amazon-Login in der App, Listen wählen, Vorschau der aktiven Einträge (nur lesen) | dein Gerät. Hier zeigt sich, ob Amazon den Login und die Registrierung akzeptiert |
-| B | Bring!-Anbindung (Anmeldung, Liste wählen, Artikel hinzufügen) | dein Gerät mit einer Test-Liste in Bring! |
+| B | Bring!-Anbindung (Anmeldung, Liste wählen, Artikel hinzufügen), [Plan](bring-integration-plan.md), umgesetzt | dein Gerät mit einer Test-Liste in Bring! |
 | S | Abgleich mit Journal für beide Quellen, noch ohne Löschen | dein Gerät |
 | K3 / A3 | Löschen in Keep bzw. Alexa nach Bestätigung durch Bring! | Test-Listen |
 | W | Automatischer Lauf alle 15 Minuten (WorkManager) | Alltag |

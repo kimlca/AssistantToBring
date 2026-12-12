@@ -21,6 +21,9 @@ import io.github.kimlca.assistanttobring.ui.alexa.AlexaSection
 import io.github.kimlca.assistanttobring.ui.alexa.AlexaUiState
 import io.github.kimlca.assistanttobring.ui.alexa.AlexaViewModel
 import io.github.kimlca.assistanttobring.ui.alexa.AmazonLoginScreen
+import io.github.kimlca.assistanttobring.ui.bring.BringSection
+import io.github.kimlca.assistanttobring.ui.bring.BringUiState
+import io.github.kimlca.assistanttobring.ui.bring.BringViewModel
 import io.github.kimlca.assistanttobring.ui.setup.GoogleLoginScreen
 import io.github.kimlca.assistanttobring.ui.setup.KeepSection
 import io.github.kimlca.assistanttobring.ui.setup.KeepSetupUiState
@@ -42,6 +45,8 @@ class MainActivity : ComponentActivity() {
                 val state by keepSetup.state.collectAsStateWithLifecycle()
                 val alexa: AlexaViewModel = viewModel()
                 val alexaState by alexa.state.collectAsStateWithLifecycle()
+                val bring: BringViewModel = viewModel()
+                val bringState by bring.state.collectAsStateWithLifecycle()
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     val content = Modifier
                         .padding(innerPadding)
@@ -63,7 +68,7 @@ class MainActivity : ComponentActivity() {
                             modifier = content,
                         )
                     } else {
-                        HomeScreen(state, keepSetup, alexaState, alexa, modifier = content)
+                        HomeScreen(state, keepSetup, alexaState, alexa, bringState, bring, modifier = content)
                     }
                 }
             }
@@ -77,6 +82,8 @@ fun HomeScreen(
     keepSetup: KeepSetupViewModel,
     alexaState: AlexaUiState,
     alexa: AlexaViewModel,
+    bringState: BringUiState,
+    bring: BringViewModel,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -93,6 +100,7 @@ fun HomeScreen(
         )
         KeepSection(state, keepSetup)
         AlexaSection(alexaState, alexa)
+        BringSection(bringState, bring)
     }
 }
 

@@ -82,4 +82,47 @@
     <string name="alexa_error_unauthorized">Alexa denies access, even with fresh cookies. Please sign in again.</string>
     <string name="alexa_error_rate_limited">Alexa reports too many requests. Please try again later.</string>
     <string name="alexa_error_http">Alexa error: HTTP %1$d</string>
+
+    <string name="bring_title">Bring!</string>
+    <string name="bring_sign_in_intro">Sign in with your Bring! account. Bring! has no sign-in page that the app could show, so the app sends e-mail and password directly to Bring! once. The password is not stored; the app only keeps the access Bring! grants in return.</string>
+    <string name="bring_email">Bring! e-mail address</string>
+    <string name="bring_password">Bring! password</string>
+    <string name="bring_sign_in">Sign in</string>
+    <string name="bring_no_password_hint">If you sign in to Bring! with Google or Apple, your account has no password yet. Set one in the Bring! app with “Forgot password” and the same e-mail address.</string>
+    <string name="bring_needs_login">The Bring! sign-in has expired or is no longer readable. Please enter your password again.</string>
+    <string name="bring_working">Connecting to Bring! …</string>
+    <string name="bring_target_title">Bring! list</string>
+    <string name="bring_target_choose">Which Bring! list should the items go to? For a first test, a separate new list (e.g. “Test”) is best.</string>
+    <string name="bring_target_default">Your default list in Bring!</string>
+    <string name="bring_target_missing">The selected Bring! list no longer exists. Please choose again.</string>
+    <string name="bring_language">Article language %1$s · %2$s</string>
+    <plurals name="bring_catalog_size">
+        <item quantity="one">%d catalog article known</item>
+        <item quantity="other">%d catalog articles known</item>
+    </plurals>
+    <string name="bring_catalog_missing">catalog not loaded, items go over unchanged</string>
+    <plurals name="bring_on_list">
+        <item quantity="one">%d item on the list:</item>
+        <item quantity="other">%d items on the list:</item>
+    </plurals>
+    <plurals name="bring_more">
+        <item quantity="one">… and %d more</item>
+        <item quantity="other">… and %d more</item>
+    </plurals>
+    <string name="bring_test_title">Test item</string>
+    <string name="bring_test_intro">Adds one item to the Bring! list, the way the automatic transfer will do it later. Try e.g. “2 l milk” or a single word.</string>
+    <string name="bring_test_label">Item text</string>
+    <string name="bring_test_add">Add to “%1$s”</string>
+    <string name="bring_mapped_catalog">Goes to Bring! as catalog article %1$s</string>
+    <string name="bring_mapped_free">Goes to Bring! as own item %1$s</string>
+    <string name="bring_with_spec">%1$s with “%2$s”</string>
+    <string name="bring_test_confirmed">Done. %1$s. It is on the list “%2$s” now.</string>
+    <string name="bring_test_not_found">Bring! accepted the item, but it is not on the list “%2$s” when read again (%1$s). Please check the list in the Bring! app and report this.</string>
+    <string name="bring_error_credentials">Bring! rejected e-mail address or password.</string>
+    <string name="bring_error_email">Bring! did not accept the e-mail address.</string>
+    <string name="bring_error_expired">Bring! no longer accepts the saved sign-in. Please sign in again.</string>
+    <string name="bring_error_unauthorized">Bring! denies access, even with a fresh sign-in token. Please sign in again.</string>
+    <string name="bring_error_rate_limited">Bring! reports too many requests. Please try again later.</string>
+    <string name="bring_error_http">Bring! error: HTTP %1$d</string>
+    <string name="bring_error_unexpected">Bring! responds differently than expected (%1$s). The unofficial API may have changed.</string>
 </resources>

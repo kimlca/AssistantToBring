@@ -1,5 +1,6 @@
 package io.github.kimlca.assistanttobring.keep.auth
 
+import io.github.kimlca.assistanttobring.core.AccessToken
 import io.github.kimlca.assistanttobring.core.Secret
 import io.github.kimlca.assistanttobring.core.SecretStore
 import io.github.kimlca.assistanttobring.core.SoftwareAesGcm
