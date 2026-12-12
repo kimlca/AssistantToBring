@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Note sheet -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,32h26a4,4 0,0 1,4 4v36a4,4 0,0 1,-4 4h-26a4,4 0,0 1,-4 -4v-36a4,4 0,0 1,4 -4z" />
+    <!-- List lines -->
+    <path
+        android:fillColor="#2E7D5B"
+        android:pathData="M37,42h20v3h-20z M37,51h20v3h-20z M37,60h14v3h-14z" />
+    <!-- Arrow out of the note -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M66,51h8v-6l10,9l-10,9v-6h-8z" />
+</vector>
