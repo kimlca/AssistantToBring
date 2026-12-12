@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_tagline">Überträgt neue Einträge aus Google Keep (Gemini) und der Alexa-Einkaufsliste nach Bring!.</string>
+
+    <string name="keep_title">Google Keep</string>
+    <string name="keep_email">Google-E-Mail-Adresse</string>
+    <string name="keep_token">Token (oauth2_4/… oder aas_et/…)</string>
+    <string name="keep_token_help">Nur falls die Anmeldung oben nicht klappt: Ein Token (oauth2_4/… aus dem Cookie „oauth_token“ von accounts.google.com/EmbeddedSetup, oder ein Master-Token aas_et/…) hier einfügen.</string>
+    <string name="keep_sign_in_intro">Melde dich mit dem Google-Konto an, in dem deine Keep-Einkaufsliste liegt. Die Anmeldung läuft über Googles eigene Seite. Dein Passwort sieht die App nicht, sie bekommt danach nur ein Zugangs-Token.</string>
+    <string name="keep_sign_in_google">Mit Google anmelden</string>
+    <string name="keep_manual_show">Erweitert: Token von Hand eingeben</string>
+    <string name="keep_manual_hide">Token-Eingabe ausblenden</string>
+    <string name="keep_ask_email">Anmeldung geklappt, aber die E-Mail-Adresse wurde nicht erkannt. Bitte die Adresse des Kontos eingeben, mit dem du dich gerade angemeldet hast.</string>
+    <string name="keep_continue">Weiter</string>
+    <string name="login_title">Google-Anmeldung</string>
+    <string name="login_cancel">Abbrechen</string>
+    <string name="keep_connect">Verbinden</string>
+    <string name="keep_sign_out">Abmelden</string>
+    <string name="keep_connected_as">Angemeldet als %1$s</string>
+    <string name="keep_needs_login">Die gespeicherte Anmeldung ist nicht mehr lesbar oder unvollständig. Bitte ein neues Token eingeben.</string>
+    <string name="keep_working">Verbinde mit Google Keep …</string>
+    <plurals name="keep_status">
+        <item quantity="one">%1$d Liste · aktualisiert %2$s</item>
+        <item quantity="other">%1$d Listen · aktualisiert %2$s</item>
+    </plurals>
+    <string name="keep_refresh">Aktualisieren</string>
+
+    <string name="inbox_title">Posteingangs-Liste</string>
+    <string name="inbox_choose">In welche Keep-Liste schreibt Gemini? Aus dieser Liste wird später nach Bring! übertragen.</string>
+    <string name="inbox_change">Ändern</string>
+    <string name="inbox_untitled">(ohne Titel)</string>
+    <string name="inbox_archived">archiviert</string>
+    <string name="inbox_missing">Die gewählte Liste gibt es nicht mehr (gelöscht oder im Papierkorb). Bitte neu wählen.</string>
+    <plurals name="inbox_open_count">
+        <item quantity="one">%d offen</item>
+        <item quantity="other">%d offen</item>
+    </plurals>
+    <plurals name="inbox_would_transfer">
+        <item quantity="one">%d offener Eintrag, würde nach Bring! übertragen:</item>
+        <item quantity="other">%d offene Einträge, würden nach Bring! übertragen:</item>
+    </plurals>
+    <plurals name="inbox_checked">
+        <item quantity="one">%d abgehakter Eintrag bleibt unverändert in Keep.</item>
+        <item quantity="other">%d abgehakte Einträge bleiben unverändert in Keep.</item>
+    </plurals>
+    <string name="inbox_read_only">Vorschau: Noch wird nichts übertragen und nichts in Keep gelöscht.</string>
+
+    <string name="error_token_format">Das Token muss mit oauth2_4/ oder aas_et/ beginnen.</string>
+    <string name="error_bad_authentication">Google hat das Token abgelehnt (BadAuthentication). Ein oauth2_4/-Token gilt nur wenige Minuten und nur einmal: bitte ein neues holen. Kommt der Fehler auch mit frischem Token, liegt es vermutlich an der TLS-Verbindung. Dann bitte melden.</string>
+    <string name="error_needs_browser">Google verlangt eine Anmeldung im Browser (NeedsBrowser). Hol dir über accounts.google.com/EmbeddedSetup ein neues oauth2_4/-Token.</string>
+    <string name="error_google_refused">Google hat die Anmeldung abgelehnt: %1$s</string>
+    <string name="error_google_unexpected">Unerwartete Antwort von Google: %1$s</string>
+    <string name="error_network">Keine Verbindung. Netz prüfen und erneut versuchen.</string>
+    <string name="error_keep_unauthorized">Keep verweigert den Zugriff (HTTP 401), obwohl die Anmeldung geklappt hat.</string>
+    <string name="error_keep_rate_limited">Keep meldet zu viele Anfragen. Bitte später erneut versuchen.</string>
+    <string name="error_keep_http">Keep-Fehler: HTTP %1$d</string>
+    <string name="error_keep_unexpected">Keep antwortet anders als erwartet. Die inoffizielle API hat sich womöglich geändert.</string>
+    <string name="quoted_item">„%1$s“</string>
+    <string name="error_internal">Interner Fehler: %1$s</string>
+
+    <string name="alexa_title">Amazon Alexa</string>
+    <string name="alexa_sign_in_intro">Melde dich bei Amazon an, um die Alexa-Einkaufsliste mit zu übertragen. Die Anmeldung läuft über Amazons eigene Seite (auch mit Zwei-Faktor-Code). Die App erscheint danach in deinem Amazon-Konto unter „Geräte“ als „AssistantToBring“ und lässt sich dort jederzeit abmelden.</string>
+    <string name="alexa_sign_in">Mit Amazon anmelden</string>
+    <string name="alexa_needs_login">Die gespeicherte Amazon-Anmeldung ist nicht mehr lesbar. Bitte neu anmelden.</string>
+    <string name="alexa_connected">Angemeldet bei %1$s</string>
+    <string name="alexa_working">Verbinde mit Alexa …</string>
+    <string name="amazon_login_title">Amazon-Anmeldung</string>
+    <string name="alexa_inbox_title">Alexa-Liste</string>
+    <string name="alexa_inbox_choose">Aus welcher Alexa-Liste soll später nach Bring! übertragen werden?</string>
+    <string name="alexa_shopping_list">Einkaufsliste</string>
+    <string name="alexa_todo_list">To-do-Liste</string>
+    <string name="alexa_incomplete">Alexa meldet mehr Einträge, als geliefert wurden. Die Vorschau ist unvollständig. Bitte melden.</string>
+    <plurals name="alexa_completed">
+        <item quantity="one">%d erledigter Eintrag bleibt unverändert in Alexa.</item>
+        <item quantity="other">%d erledigte Einträge bleiben unverändert in Alexa.</item>
+    </plurals>
+    <string name="alexa_read_only">Vorschau: Noch wird nichts übertragen und nichts in Alexa gelöscht.</string>
+    <string name="alexa_error_refused">Amazon hat die Anmeldung abgelehnt (%1$s). Bitte neu anmelden.</string>
+    <string name="alexa_error_csrf">Anmeldung geklappt, aber die Alexa-Seite hat kein Sicherheits-Token (csrf) geliefert.</string>
+    <string name="alexa_error_unexpected">Alexa antwortet anders als erwartet (%1$s). Die inoffizielle API hat sich womöglich geändert.</string>
+    <string name="alexa_error_unauthorized">Alexa verweigert den Zugriff, auch mit frischen Cookies. Bitte neu anmelden.</string>
+    <string name="alexa_error_rate_limited">Alexa meldet zu viele Anfragen. Bitte später erneut versuchen.</string>
+    <string name="alexa_error_http">Alexa-Fehler: HTTP %1$d</string>
+
+    <string name="bring_title">Bring!</string>
+    <string name="bring_sign_in_intro">Melde dich mit deinem Bring!-Konto an. Bring! hat keine Anmeldeseite, die die App anzeigen könnte. Deshalb schickt die App E-Mail-Adresse und Passwort einmal direkt an Bring!. Das Passwort wird nicht gespeichert, die App behält nur den Zugang, den Bring! dafür ausstellt.</string>
+    <string name="bring_email">Bring!-E-Mail-Adresse</string>
+    <string name="bring_password">Bring!-Passwort</string>
+    <string name="bring_sign_in">Anmelden</string>
+    <string name="bring_no_password_hint">Wenn du dich bei Bring! mit Google oder Apple anmeldest, hat dein Konto noch kein Passwort. Setze in der Bring!-App über „Passwort vergessen“ mit derselben E-Mail-Adresse eines.</string>
+    <string name="bring_needs_login">Die Bring!-Anmeldung ist abgelaufen oder nicht mehr lesbar. Bitte gib dein Passwort erneut ein.</string>
+    <string name="bring_working">Verbinde mit Bring! …</string>
+    <string name="bring_target_title">Bring!-Liste</string>
+    <string name="bring_target_choose">In welche Bring!-Liste sollen die Einträge? Für einen ersten Test am besten eine eigene, neue Liste (z. B. „Test“).</string>
+    <string name="bring_target_default">Deine Standardliste in Bring!</string>
+    <string name="bring_target_missing">Die gewählte Bring!-Liste gibt es nicht mehr. Bitte neu auswählen.</string>
+    <string name="bring_language">Artikelsprache %1$s · %2$s</string>
+    <plurals name="bring_catalog_size">
+        <item quantity="one">%d Katalogartikel bekannt</item>
+        <item quantity="other">%d Katalogartikel bekannt</item>
+    </plurals>
+    <string name="bring_catalog_missing">Katalog nicht geladen, Einträge gehen unverändert hinüber</string>
+    <plurals name="bring_on_list">
+        <item quantity="one">%d Eintrag auf der Liste:</item>
+        <item quantity="other">%d Einträge auf der Liste:</item>
+    </plurals>
+    <plurals name="bring_more">
+        <item quantity="one">… und %d weiterer</item>
+        <item quantity="other">… und %d weitere</item>
+    </plurals>
+    <string name="bring_test_title">Testartikel</string>
+    <string name="bring_test_intro">Fügt einen Artikel in die Bring!-Liste ein, so wie es die automatische Übertragung später tut. Probiere z. B. „2 Liter Milch“ oder ein einzelnes Wort.</string>
+    <string name="bring_test_label">Text des Eintrags</string>
+    <string name="bring_test_add">Zu „%1$s“ hinzufügen</string>
+    <string name="bring_mapped_catalog">Geht als Katalogartikel %1$s an Bring!</string>
+    <string name="bring_mapped_free">Geht als eigener Artikel %1$s an Bring!</string>
+    <string name="bring_with_spec">%1$s mit „%2$s“</string>
+    <string name="bring_test_confirmed">Erledigt. %1$s. Er steht jetzt auf der Liste „%2$s“.</string>
+    <string name="bring_test_not_found">Bring! hat den Artikel angenommen, beim erneuten Lesen steht er aber nicht auf der Liste „%2$s“ (%1$s). Bitte prüfe die Liste in der Bring!-App und melde das.</string>
+    <string name="bring_error_credentials">Bring! hat E-Mail-Adresse oder Passwort abgelehnt.</string>
+    <string name="bring_error_email">Bring! hat die E-Mail-Adresse nicht angenommen.</string>
+    <string name="bring_error_expired">Bring! akzeptiert die gespeicherte Anmeldung nicht mehr. Bitte melde dich erneut an.</string>
+    <string name="bring_error_unauthorized">Bring! verweigert den Zugriff, auch mit frischem Anmelde-Token. Bitte melde dich erneut an.</string>
+    <string name="bring_error_rate_limited">Bring! meldet zu viele Anfragen. Bitte versuche es später erneut.</string>
+    <string name="bring_error_http">Bring!-Fehler: HTTP %1$d</string>
+    <string name="bring_error_unexpected">Bring! antwortet anders als erwartet (%1$s). Möglicherweise hat sich die inoffizielle Schnittstelle geändert.</string>
+</resources>

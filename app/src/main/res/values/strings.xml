@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">AssistantToBring</string>
+    <string name="home_tagline">Moves new items from Google Keep (Gemini) and the Alexa shopping list to Bring!.</string>
+
+    <string name="keep_title">Google Keep</string>
+    <string name="keep_email">Google email address</string>
+    <string name="keep_token">Token (oauth2_4/… or aas_et/…)</string>
+    <string name="keep_token_help">Only if the sign-in above does not work: paste a token here (oauth2_4/… from the cookie “oauth_token” of accounts.google.com/EmbeddedSetup, or a master token aas_et/…).</string>
+    <string name="keep_sign_in_intro">Sign in with the Google account that holds your Keep shopping list. The sign-in runs on Google’s own page. The app never sees your password; afterwards it only receives an access token.</string>
+    <string name="keep_sign_in_google">Sign in with Google</string>
+    <string name="keep_manual_show">Advanced: enter a token manually</string>
+    <string name="keep_manual_hide">Hide token input</string>
+    <string name="keep_ask_email">Sign-in worked, but the email address was not recognised. Please enter the address of the account you just signed in with.</string>
+    <string name="keep_continue">Continue</string>
+    <string name="login_title">Google sign-in</string>
+    <string name="login_cancel">Cancel</string>
+    <string name="keep_connect">Connect</string>
+    <string name="keep_sign_out">Sign out</string>
+    <string name="keep_connected_as">Signed in as %1$s</string>
+    <string name="keep_needs_login">The saved sign-in is no longer readable or incomplete. Please enter a new token.</string>
+    <string name="keep_working">Connecting to Google Keep …</string>
+    <plurals name="keep_status">
+        <item quantity="one">%1$d list · updated %2$s</item>
+        <item quantity="other">%1$d lists · updated %2$s</item>
+    </plurals>
+    <string name="keep_refresh">Refresh</string>
+
+    <string name="inbox_title">Inbox list</string>
+    <string name="inbox_choose">Which Keep list does Gemini write to? Items from this list will later be moved to Bring!.</string>
+    <string name="inbox_change">Change</string>
+    <string name="inbox_untitled">(untitled)</string>
+    <string name="inbox_archived">archived</string>
+    <string name="inbox_missing">The selected list no longer exists (deleted or in the trash). Please choose again.</string>
+    <plurals name="inbox_open_count">
+        <item quantity="one">%d open</item>
+        <item quantity="other">%d open</item>
+    </plurals>
+    <plurals name="inbox_would_transfer">
+        <item quantity="one">%d open item, would be moved to Bring!:</item>
+        <item quantity="other">%d open items, would be moved to Bring!:</item>
+    </plurals>
+    <plurals name="inbox_checked">
+        <item quantity="one">%d checked item stays unchanged in Keep.</item>
+        <item quantity="other">%d checked items stay unchanged in Keep.</item>
+    </plurals>
+    <string name="inbox_read_only">Preview: nothing is moved yet and nothing is deleted in Keep.</string>
+
+    <string name="error_token_format">The token must start with oauth2_4/ or aas_et/.</string>
+    <string name="error_bad_authentication">Google rejected the token (BadAuthentication). An oauth2_4/ token is valid for a few minutes and only once: please get a new one. If the error persists with a fresh token, the TLS connection is probably the cause. Please report it then.</string>
+    <string name="error_needs_browser">Google requires signing in through the browser (NeedsBrowser). Get a new oauth2_4/ token via accounts.google.com/EmbeddedSetup.</string>
+    <string name="error_google_refused">Google refused the sign-in: %1$s</string>
+    <string name="error_google_unexpected">Unexpected response from Google: %1$s</string>
+    <string name="error_network">No connection. Check the network and try again.</string>
+    <string name="error_keep_unauthorized">Keep denies access (HTTP 401), although the sign-in worked.</string>
+    <string name="error_keep_rate_limited">Keep reports too many requests. Please try again later.</string>
+    <string name="error_keep_http">Keep error: HTTP %1$d</string>
+    <string name="error_keep_unexpected">Keep responds differently than expected. The unofficial API may have changed.</string>
+    <string name="quoted_item">“%1$s”</string>
+    <string name="error_internal">Internal error: %1$s</string>
+
+    <string name="alexa_title">Amazon Alexa</string>
+    <string name="alexa_sign_in_intro">Sign in to Amazon to include the Alexa shopping list. The sign-in runs on Amazon’s own page (including a two-factor code). Afterwards the app appears in your Amazon account under “Devices” as “AssistantToBring” and can be signed out there at any time.</string>
+    <string name="alexa_sign_in">Sign in with Amazon</string>
+    <string name="alexa_needs_login">The saved Amazon sign-in is no longer readable. Please sign in again.</string>
+    <string name="alexa_connected">Signed in at %1$s</string>
+    <string name="alexa_working">Connecting to Alexa …</string>
+    <string name="amazon_login_title">Amazon sign-in</string>
+    <string name="alexa_inbox_title">Alexa list</string>
+    <string name="alexa_inbox_choose">Which Alexa list should later be moved to Bring!?</string>
+    <string name="alexa_shopping_list">Shopping list</string>
+    <string name="alexa_todo_list">To-do list</string>
+    <string name="alexa_incomplete">Alexa reports more items than it delivered. The preview is incomplete. Please report this.</string>
+    <plurals name="alexa_completed">
+        <item quantity="one">%d completed item stays unchanged in Alexa.</item>
+        <item quantity="other">%d completed items stay unchanged in Alexa.</item>
+    </plurals>
+    <string name="alexa_read_only">Preview: nothing is moved yet and nothing is deleted in Alexa.</string>
+    <string name="alexa_error_refused">Amazon refused the sign-in (%1$s). Please sign in again.</string>
+    <string name="alexa_error_csrf">Sign-in worked, but the Alexa page did not provide a security token (csrf).</string>
+    <string name="alexa_error_unexpected">Alexa responds differently than expected (%1$s). The unofficial API may have changed.</string>
+    <string name="alexa_error_unauthorized">Alexa denies access, even with fresh cookies. Please sign in again.</string>
+    <string name="alexa_error_rate_limited">Alexa reports too many requests. Please try again later.</string>
+    <string name="alexa_error_http">Alexa error: HTTP %1$d</string>
+
+    <string name="bring_title">Bring!</string>
+    <string name="bring_sign_in_intro">Sign in with your Bring! account. Bring! has no sign-in page that the app could show, so the app sends e-mail and password directly to Bring! once. The password is not stored; the app only keeps the access Bring! grants in return.</string>
+    <string name="bring_email">Bring! e-mail address</string>
+    <string name="bring_password">Bring! password</string>
+    <string name="bring_sign_in">Sign in</string>
+    <string name="bring_no_password_hint">If you sign in to Bring! with Google or Apple, your account has no password yet. Set one in the Bring! app with “Forgot password” and the same e-mail address.</string>
+    <string name="bring_needs_login">The Bring! sign-in has expired or is no longer readable. Please enter your password again.</string>
+    <string name="bring_working">Connecting to Bring! …</string>
+    <string name="bring_target_title">Bring! list</string>
+    <string name="bring_target_choose">Which Bring! list should the items go to? For a first test, a separate new list (e.g. “Test”) is best.</string>
+    <string name="bring_target_default">Your default list in Bring!</string>
+    <string name="bring_target_missing">The selected Bring! list no longer exists. Please choose again.</string>
+    <string name="bring_language">Article language %1$s · %2$s</string>
+    <plurals name="bring_catalog_size">
+        <item quantity="one">%d catalog article known</item>
+        <item quantity="other">%d catalog articles known</item>
+    </plurals>
+    <string name="bring_catalog_missing">catalog not loaded, items go over unchanged</string>
+    <plurals name="bring_on_list">
+        <item quantity="one">%d item on the list:</item>
+        <item quantity="other">%d items on the list:</item>
+    </plurals>
+    <plurals name="bring_more">
+        <item quantity="one">… and %d more</item>
+        <item quantity="other">… and %d more</item>
+    </plurals>
+    <string name="bring_test_title">Test item</string>
+    <string name="bring_test_intro">Adds one item to the Bring! list, the way the automatic transfer will do it later. Try e.g. “2 l milk” or a single word.</string>
+    <string name="bring_test_label">Item text</string>
+    <string name="bring_test_add">Add to “%1$s”</string>
+    <string name="bring_mapped_catalog">Goes to Bring! as catalog article %1$s</string>
+    <string name="bring_mapped_free">Goes to Bring! as own item %1$s</string>
+    <string name="bring_with_spec">%1$s with “%2$s”</string>
+    <string name="bring_test_confirmed">Done. %1$s. It is on the list “%2$s” now.</string>
+    <string name="bring_test_not_found">Bring! accepted the item, but it is not on the list “%2$s” when read again (%1$s). Please check the list in the Bring! app and report this.</string>
+    <string name="bring_error_credentials">Bring! rejected e-mail address or password.</string>
+    <string name="bring_error_email">Bring! did not accept the e-mail address.</string>
+    <string name="bring_error_expired">Bring! no longer accepts the saved sign-in. Please sign in again.</string>
+    <string name="bring_error_unauthorized">Bring! denies access, even with a fresh sign-in token. Please sign in again.</string>
+    <string name="bring_error_rate_limited">Bring! reports too many requests. Please try again later.</string>
+    <string name="bring_error_http">Bring! error: HTTP %1$d</string>
+    <string name="bring_error_unexpected">Bring! responds differently than expected (%1$s). The unofficial API may have changed.</string>
+</resources>
