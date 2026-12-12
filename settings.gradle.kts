@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "KeepToBring"
+rootProject.name = "AssistantToBring"
 include(":app")

@@ -221,7 +221,7 @@ oder rohe Antworten der Auth-Endpunkte stehen dort nie.
 ## 8. Bausteine
 
 ```
-io.github.kimlca.keeptobring
+io.github.kimlca.assistanttobring
 ├── core/Secret.kt, core/SecretStore.kt      Keystore-Verschlüsselung
 ├── keep/auth/GoogleAuthClient.kt            exchange_token, perform_oauth (Port gpsoauth)
 ├── keep/auth/KeepTokenProvider.kt           Access-Token-Cache + Refresh

@@ -5,8 +5,12 @@ build/
 
 # Local configuration (SDK path, secrets)
 local.properties
+
+# Signing: never commit the release key
+signing/
 *.keystore
 *.jks
+keystore.properties
 
 # Android Studio / IntelliJ
 .idea/

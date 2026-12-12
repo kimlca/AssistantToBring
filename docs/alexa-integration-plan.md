@@ -8,7 +8,7 @@ Assistant). Gelesen im Dezember 2026.
 
 ```
 Gemini ──► Google Keep ─┐
-                        ├──► KeepToBring ──► Bring!
+                        ├──► AssistantToBring ──► Bring!
 Alexa  ──► Alexa-Liste ─┘        │
             ▲                    │
             └── Eintrag löschen ◄┘  (erst nach Bestätigung durch Bring!)
@@ -45,7 +45,7 @@ nur das Ergebnis.
 Der **Refresh-Token** entspricht dem Google-Master-Token. Er gewährt weitreichenden
 Zugriff auf das Amazon-Konto und wird genauso behandelt: `Secret`, nur
 Keystore-verschlüsselt, nie im Log. Die App erscheint in deinem Amazon-Konto
-unter *Geräte* als „KeepToBring“. Dort kannst du sie jederzeit abmelden, damit
+unter *Geräte* als „AssistantToBring“. Dort kannst du sie jederzeit abmelden, damit
 wird der Token ungültig.
 
 ## 4. Listen-Schnittstelle

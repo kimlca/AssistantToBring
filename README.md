@@ -1,15 +1,17 @@
-# KeepToBring
+# AssistantToBring
 
-Android-App, die neue Einträge einer Google-Keep-Einkaufsliste nach **Bring!**
-überträgt. Hintergrund: Seit Google am 20.06.2023 die Assistant-Anbindung für
-Drittanbieter-Listen eingestellt hat, lässt sich Bring! nicht mehr per Sprache
-befüllen. Gemini schreibt aber weiterhin in Google Keep, und diese App
-verschiebt die Einträge von dort nach Bring!.
+Android-App, die neue Einträge aus Sprachassistenten nach **Bring!** überträgt:
+aus einer Google-Keep-Einkaufsliste (befüllt von Gemini) und aus der
+Amazon-Alexa-Einkaufsliste. Hintergrund: Seit Google am 20.06.2023 die
+Assistant-Anbindung für Drittanbieter-Listen eingestellt hat, lässt sich Bring!
+nicht mehr per Sprache befüllen. Gemini schreibt aber weiterhin in Google Keep,
+Alexa in ihre eigene Liste, und diese App verschiebt die Einträge von dort nach
+Bring!.
 
 Alles läuft auf dem Handy, es gibt keinen Server.
 
 ```
-Gemini ──► Google-Keep-Liste ("Posteingang") ──► KeepToBring ──► Bring!-Liste
+Gemini ──► Google-Keep-Liste ("Posteingang") ──► AssistantToBring ──► Bring!-Liste
                          ▲                              │
                          └──── Eintrag löschen ◄────────┘  (erst nach Bestätigung durch Bring!)
 ```
@@ -54,12 +56,12 @@ eingeben oder weitergeben.
 1. In der App unter **Amazon Alexa** auf „Mit Amazon anmelden“ tippen. Amazons
    eigene Anmeldeseite öffnet sich (inklusive Zwei-Faktor-Code, falls aktiv).
 2. Nach der Anmeldung schließt die App die Seite selbst, registriert sich bei
-   Amazon als Gerät „KeepToBring“ und liest die Alexa-Listen.
+   Amazon als Gerät „AssistantToBring“ und liest die Alexa-Listen.
 3. Unter **Alexa-Liste** die Liste wählen (normalerweise die „Einkaufsliste“).
    Die App zeigt ihre aktiven Einträge. Noch wird nichts übertragen oder gelöscht.
 
 Abmelden in der App löscht den Zugang auf dem Handy. Ganz ungültig wird er,
-wenn du „KeepToBring“ in deinem Amazon-Konto unter *Inhalte und Geräte →
+wenn du „AssistantToBring“ in deinem Amazon-Konto unter *Inhalte und Geräte →
 Geräte* abmeldest.
 
 ## Technik
@@ -80,7 +82,7 @@ nicht eingecheckt.
 ```bash
 ./gradlew assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew lintDebug
-./gradlew assembleRelease    # minifiziert (R8), noch unsigniert
+./gradlew assembleRelease    # minifiziert (R8); signiert nur mit Release-Schlüssel (siehe Release)
 ./gradlew testDebugUnitTest  # Unit-Tests auf der JVM
 ./gradlew connectedDebugAndroidTest  # Tests gegen den echten Keystore, Handy per USB nötig
 ```
@@ -88,9 +90,33 @@ nicht eingecheckt.
 Der Gradle-Konfigurations-Cache ist abgeschaltet, weil der Release-Build sonst
 am Compose-Compiler-Plugin 2.5.0 scheitert (siehe `gradle.properties`).
 
+## Release
+
+Releases baut GitHub Actions, signiert mit einem festen Schlüssel. Nur so
+installiert Android ein Update über die vorhandene App, ohne dass sie (samt
+Anmeldungen) gelöscht werden muss.
+
+1. `bring.versionCode` (+1) und `bring.versionName` in `gradle.properties` erhöhen.
+2. `CHANGELOG.md`: `## [Unreleased]` in `## [x.y.z]` umbenennen und einen neuen,
+   leeren `## [Unreleased]`-Abschnitt anlegen. Der Abschnitt wird zu den Release-Notes.
+3. `.release-request.json` setzen (`enabled`, `version`, `prerelease`, eindeutige `request_id`).
+4. Nach `main` mergen → `.github/workflows/release.yml` testet, baut, signiert,
+   prüft mit `apksigner` und veröffentlicht `AssistantToBring-x.y.z.apk` als Release `vx.y.z`.
+
+`verify.yml` läuft bei jedem Push ohne Secrets (Tests, Lint, unsignierter Release-Build).
+
+### Signatur
+
+- EC-Schlüssel (P-256) in `signing/release.jks`, Alias `release`, Store- und
+  Key-Passwort gleich. `signing/` steht in `.gitignore` und wird nie eingecheckt.
+- Repository-Secrets: `SIGNING_KEY_BASE64` (Keystore als Base64) und `SIGNING_PASSWORD`.
+- **Der Schlüssel darf sich nie ändern.** Geht er verloren: App deinstallieren,
+  neu installieren, Keep und Alexa neu verbinden.
+
 ## Arbeitsweise
 
-- Entwickelt wird auf Feature-Branches (`feature/…`), nie direkt auf `main`.
+- Entwickelt wird auf Feature-Branches, nie direkt auf `main`.
+- Releases nur auf ausdrücklichen Wunsch (siehe Release).
 - **Zugangsdaten gehören nie ins Repo oder ins Log.** Der Google-Master-Token
   gewährt vollen Kontozugriff. Er wird nur mit einem Android-Keystore-Schlüssel
   verschlüsselt auf dem Gerät gespeichert und ist von Backups und

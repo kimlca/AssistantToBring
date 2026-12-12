@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">KeepToBring</string>
+    <string name="app_name">AssistantToBring</string>
     <string name="home_tagline">Überträgt neue Einträge aus deiner Google-Keep-Einkaufsliste nach Bring!.</string>
 
     <string name="keep_title">Google Keep</string>
@@ -59,7 +59,7 @@
     <string name="error_internal">Interner Fehler: %1$s</string>
 
     <string name="alexa_title">Amazon Alexa</string>
-    <string name="alexa_sign_in_intro">Melde dich bei Amazon an, um die Alexa-Einkaufsliste mit zu übertragen. Die Anmeldung läuft über Amazons eigene Seite (auch mit Zwei-Faktor-Code). Die App erscheint danach in deinem Amazon-Konto unter „Geräte“ als „KeepToBring“ und lässt sich dort jederzeit abmelden.</string>
+    <string name="alexa_sign_in_intro">Melde dich bei Amazon an, um die Alexa-Einkaufsliste mit zu übertragen. Die Anmeldung läuft über Amazons eigene Seite (auch mit Zwei-Faktor-Code). Die App erscheint danach in deinem Amazon-Konto unter „Geräte“ als „AssistantToBring“ und lässt sich dort jederzeit abmelden.</string>
     <string name="alexa_sign_in">Mit Amazon anmelden</string>
     <string name="alexa_needs_login">Die gespeicherte Amazon-Anmeldung ist nicht mehr lesbar. Bitte neu anmelden.</string>
     <string name="alexa_connected">Angemeldet bei %1$s</string>

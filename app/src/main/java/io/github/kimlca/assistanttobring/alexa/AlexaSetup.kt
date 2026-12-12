@@ -1,0 +1,53 @@
+package io.github.kimlca.assistanttobring.alexa
+
+import io.github.kimlca.assistanttobring.alexa.api.AlexaListsApi
+import io.github.kimlca.assistanttobring.alexa.auth.AlexaAccount
+import io.github.kimlca.assistanttobring.alexa.auth.AlexaAccountStore
+import io.github.kimlca.assistanttobring.alexa.auth.AlexaSessionProvider
+import io.github.kimlca.assistanttobring.alexa.auth.AlexaSessionSource
+import io.github.kimlca.assistanttobring.alexa.auth.AmazonAuthClient
+import io.github.kimlca.assistanttobring.alexa.auth.AmazonLogin
+import io.github.kimlca.assistanttobring.alexa.auth.CookieJar
+import io.github.kimlca.assistanttobring.alexa.auth.Pkce
+
+/**
+ * Amazon login and reading of the Alexa lists. Nothing in Alexa is changed.
+ * Calls block; run them off the main thread.
+ */
+class AlexaSetup(
+    private val accounts: AlexaAccountStore,
+    private val auth: AmazonAuthClient,
+    private val inbox: AlexaInbox,
+    private val apiFactory: (AlexaSessionSource) -> AlexaListsApi,
+) {
+
+    /** What the login page needs; [pkce] stays in memory until [connect]. */
+    class LoginRequest(val url: String, internal val pkce: Pkce) {
+        override fun toString() = "LoginRequest(***)"
+    }
+
+    fun startLogin(): LoginRequest {
+        val pkce = Pkce.create()
+        return LoginRequest(AmazonLogin.signInUrl(accounts.device(), pkce), pkce)
+    }
+
+    /** Redeems the login page's result, stores the login and reads the lists once. */
+    fun connect(request: LoginRequest, authorizationCode: String, loginCookies: CookieJar): AlexaInbox.Overview {
+        val registration = auth.register(accounts.device(), request.pkce, authorizationCode, loginCookies)
+        val account = AlexaAccount(registration.refreshToken, registration.amazonPage)
+        accounts.save(account)
+        inbox.reset()
+        return inbox.refresh(apiFactory(AlexaSessionProvider(auth, account, accounts)))
+    }
+
+    fun refresh(): AlexaInbox.Overview {
+        val account = (accounts.load() as? AlexaAccountStore.State.Ready)?.account
+            ?: throw IllegalStateException("Not set up")
+        return inbox.refresh(apiFactory(AlexaSessionProvider(auth, account, accounts)))
+    }
+
+    fun signOut() {
+        accounts.signOut()
+        inbox.reset()
+    }
+}
