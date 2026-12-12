@@ -1,11 +1,12 @@
 # Changelog
 
-Alle nennenswerten Änderungen. Der Abschnitt einer Version wird beim Release zu den Release-Notes.
+All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
-### Neu
-- Google Keep verbinden: Anmeldung komplett in der App (K1), lokale Kopie der Listen und Vorschau der Eingangsliste (K2).
-- Amazon Alexa verbinden: Anmeldung in der App, Einkaufsliste lesen (A1).
-- Zugangsdaten verschlüsselt mit einem Android-Keystore-Schlüssel, ohne Backup und Geräteübertragung.
-- Signierte Releases über GitHub Actions mit festem Schlüssel, damit Updates sich drüber installieren lassen.
+### Added
+- Connect Google Keep: sign-in entirely inside the app (K1), local copy of the lists and preview of the inbox list (K2).
+- Connect Amazon Alexa: sign-in inside the app, read the shopping list (A1).
+- Credentials encrypted with an Android Keystore key, excluded from backups and device transfer.
+- Signed releases via GitHub Actions with a fixed key, so updates install over the existing app.
+- English user interface, German when the phone is set to German.

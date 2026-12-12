@@ -150,7 +150,7 @@ private fun InboxPreview(overview: KeepInbox.Overview) {
     overview.open.forEach { item ->
         // Shown exactly as stored in Keep (in quotes), to see how Gemini writes entries.
         Text(
-            (if (item.indented) "    ↳ " else "• ") + "„${item.text}“",
+            (if (item.indented) "    ↳ " else "• ") + stringResource(R.string.quoted_item, item.text),
             style = MaterialTheme.typography.bodyLarge,
         )
     }

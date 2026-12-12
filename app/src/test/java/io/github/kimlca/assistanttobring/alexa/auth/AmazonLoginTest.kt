@@ -8,6 +8,7 @@ import org.junit.Test
 import java.net.URI
 import java.net.URLDecoder
 import java.util.Base64
+import java.util.Locale
 
 class AmazonLoginTest {
 
@@ -80,5 +81,15 @@ class AmazonLoginTest {
             .forEach { assertTrue(it, AmazonLogin.isAmazonHost(it)) }
         listOf(null, "amazon.evil.com", "www.amazon.de.evil.com", "notamazon.com", "example.com")
             .forEach { assertFalse(it.toString(), AmazonLogin.isAmazonHost(it)) }
+    }
+
+    @Test
+    fun `sign-in page language follows the phone language`() {
+        assertEquals("de_DE", AmazonLogin.languageFor(Locale.GERMANY))
+        assertEquals("de_DE", AmazonLogin.languageFor(Locale.forLanguageTag("de-AT")))
+        assertEquals("en_US", AmazonLogin.languageFor(Locale.US))
+        assertEquals("en_US", AmazonLogin.languageFor(Locale.FRANCE))
+        val url = AmazonLogin.signInUrl(AmazonDevice.create(), Pkce.create(), language = "en_US")
+        assertTrue(url.endsWith("&language=en_US"))
     }
 }

@@ -11,6 +11,7 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.Locale
 
 /*
  * Amazon login as the Alexa app does it, ported from alexa-cookie2
@@ -85,6 +86,9 @@ object AmazonLogin {
     const val API_USER_AGENT = "AmazonWebView/Amazon Alexa/$APP_VERSION/iOS/18.3.1/iPhone"
     const val APP_NAME = "AssistantToBring"
     const val DEVICE_TYPE = "A2IVLV5VM2W81"
+
+    /** Amazon's sign-in page in German on a German phone, otherwise in English. */
+    fun languageFor(locale: Locale): String = if (locale.language == "de") "de_DE" else "en_US"
 
     fun signInUrl(device: AmazonDevice, pkce: Pkce, base: String = BASE, language: String = "de_DE"): String {
         val handle = "amzn_dp_project_dee_ios" + handleSuffix(base)

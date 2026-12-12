@@ -58,6 +58,11 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Lets Android 13+ offer the app language (English/German) in the system settings.
+    androidResources {
+        generateLocaleConfig = true
+    }
 }
 
 dependencies {

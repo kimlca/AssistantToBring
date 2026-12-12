@@ -118,7 +118,7 @@ private fun InboxCard(overview: AlexaInbox.Overview, busy: Boolean, onSelect: (S
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 overview.open.forEach { item ->
-                    Text("• „${item.text}“" + (item.details?.let { "  ($it)" } ?: ""), style = MaterialTheme.typography.bodyLarge)
+                    Text("• " + stringResource(R.string.quoted_item, item.text) + (item.details?.let { "  ($it)" } ?: ""), style = MaterialTheme.typography.bodyLarge)
                 }
                 if (selected.incomplete) {
                     Text(stringResource(R.string.alexa_incomplete), color = MaterialTheme.colorScheme.error)

@@ -9,6 +9,7 @@ import io.github.kimlca.assistanttobring.alexa.auth.AmazonAuthClient
 import io.github.kimlca.assistanttobring.alexa.auth.AmazonLogin
 import io.github.kimlca.assistanttobring.alexa.auth.CookieJar
 import io.github.kimlca.assistanttobring.alexa.auth.Pkce
+import java.util.Locale
 
 /**
  * Amazon login and reading of the Alexa lists. Nothing in Alexa is changed.
@@ -26,9 +27,10 @@ class AlexaSetup(
         override fun toString() = "LoginRequest(***)"
     }
 
-    fun startLogin(): LoginRequest {
+    /** [language] is the language of Amazon's sign-in page, e.g. "de_DE" (see [AmazonLogin.languageFor]). */
+    fun startLogin(language: String = AmazonLogin.languageFor(Locale.getDefault())): LoginRequest {
         val pkce = Pkce.create()
-        return LoginRequest(AmazonLogin.signInUrl(accounts.device(), pkce), pkce)
+        return LoginRequest(AmazonLogin.signInUrl(accounts.device(), pkce, language = language), pkce)
     }
 
     /** Redeems the login page's result, stores the login and reads the lists once. */
