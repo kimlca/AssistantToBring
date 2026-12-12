@@ -60,8 +60,11 @@ android {
     }
 
     // Lets Android 13+ offer the app language (English/German) in the system settings.
+    // localeFilters drops the libraries' other translations, so the app stays in one
+    // language and the system only offers these two.
     androidResources {
         generateLocaleConfig = true
+        localeFilters += listOf("en", "de")
     }
 }
 
