@@ -1,120 +1,119 @@
-# Plan: Anbindung Bring!
+# Plan: Bring! integration
 
-Status: **Schritt B umgesetzt (Anmeldung, Liste wählen, Testartikel hinzufügen), Test auf dem Gerät offen.**
-Grundlage: Quellcode von [bring-api](https://github.com/miaucl/bring-api) 1.1.2
-(MIT-lizenziert, Basis der Bring!-Integration von Home Assistant). Gelesen im
-Dezember 2026.
+Status: **step B built (sign-in, choose list, add a test item); device test pending.**
+Basis: source code of [bring-api](https://github.com/miaucl/bring-api) 1.1.2
+(MIT licence, the library behind the Home Assistant Bring! integration). Read
+in December 2026.
 
-## 1. Was die App von Bring! braucht
+## 1. What the app needs from Bring!
 
-1. Anmelden (E-Mail + Passwort → Access- und Refresh-Token)
-2. Listen anzeigen, damit du die Zielliste auswählen kannst
-3. Einträge der Zielliste lesen (zur Kontrolle, dass ein Artikel angekommen ist)
-4. Artikel hinzufügen
+1. Sign in (e-mail + password → access and refresh token)
+2. Show the lists, so you can choose the target list
+3. Read the items of the target list (to check that an item arrived)
+4. Add items
 
-Löschen, Abhaken, Benachrichtigungen, Rezepte und Vorlagen lassen wir weg.
+Removing, completing, notifications, recipes and templates are left out.
 
-## 2. Anmeldung
+## 2. Sign-in
 
-Bring! hat keine Anmeldeseite, die sich wie bei Google oder Amazon einbetten
-ließe. Die App fragt deshalb einmal **E-Mail und Passwort** ab und schickt sie
-direkt an Bring!:
+Bring! has no sign-in page that could be embedded the way Google's and
+Amazon's are. The app therefore asks once for **e-mail and password** and sends
+them directly to Bring!:
 
-| Aufruf | Inhalt |
+| Call | Contents |
 |---|---|
-| `POST https://api.getbring.com/rest/v2/bringauth` | Formular `email`, `password` → `uuid`, `publicUuid`, `bringListUUID` (Standardliste), `access_token`, `refresh_token`, `token_type`, `expires_in` |
-| `POST …/v2/bringauth/token` | Formular `grant_type=refresh_token`, `refresh_token` → neuer `access_token` (+ `refresh_token`) |
+| `POST https://api.getbring.com/rest/v2/bringauth` | form `email`, `password` → `uuid`, `publicUuid`, `bringListUUID` (default list), `access_token`, `refresh_token`, `token_type`, `expires_in` |
+| `POST …/v2/bringauth/token` | form `grant_type=refresh_token`, `refresh_token` → new `access_token` (+ `refresh_token`) |
 
-Jeder Aufruf trägt die Header der Android-App: `X-BRING-API-KEY` (öffentlicher,
-in der App fest eingebauter Schlüssel), `X-BRING-CLIENT: android`,
-`X-BRING-APPLICATION: bring`, `X-BRING-COUNTRY`, nach der Anmeldung
-`X-BRING-USER-UUID`, `X-BRING-PUBLIC-USER-UUID` und `Authorization: Bearer …`.
+Every call carries the headers of the Android app: `X-BRING-API-KEY` (a public
+key built into the app), `X-BRING-CLIENT: android`,
+`X-BRING-APPLICATION: bring`, `X-BRING-COUNTRY`, after sign-in also
+`X-BRING-USER-UUID`, `X-BRING-PUBLIC-USER-UUID` and `Authorization: Bearer …`.
 
-**Das Passwort wird nicht gespeichert.** Es lebt nur für den einen Aufruf als
-`Secret` im Speicher. Gespeichert (Keystore-verschlüsselt) werden der
-Refresh-Token, der Access-Token mit Ablaufzeit und die Konto-IDs. Lehnt Bring!
-den Refresh-Token irgendwann ab, fragt die App erneut nach dem Passwort.
+**The password is not stored.** It only lives in memory as a `Secret` for the
+one call. Stored (Keystore-encrypted) are the refresh token, the access token
+with its expiry and the account IDs. If Bring! ever refuses the refresh token,
+the app asks for the password again.
 
-> Offen bis zum Alltagstest: wie lange Bring! einen Refresh-Token gelten lässt.
-> Läuft er zu oft ab, wäre die Alternative, das Passwort Keystore-verschlüsselt
-> zu speichern (wie Home Assistant es tut). Das entscheiden wir erst dann.
+> Open until everyday use: how long Bring! accepts a refresh token. If it
+> expires too often, the alternative is to store the password
+> Keystore-encrypted (as Home Assistant does). That is decided then.
 
-Wer sich bei Bring! nur mit Google oder Apple anmeldet, hat kein Passwort. In
-der Bring!-App lässt sich eines setzen („Passwort vergessen“ mit derselben
-E-Mail-Adresse).
+Accounts that sign in to Bring! only with Google or Apple have no password.
+One can be set in the Bring! app ("Forgot password" with the same e-mail
+address).
 
-## 3. Listen-Schnittstelle
+## 3. List API
 
-| Zweck | Aufruf |
+| Purpose | Call |
 |---|---|
-| Listen | `GET …/bringusers/{uuid}/lists` → `lists[]` (`listUuid`, `name`, `theme`) |
-| Einträge | `GET …/v2/bringlists/{listUuid}` → `items.purchase[]` und `items.recently[]` (`uuid`, `itemId`, `specification`) |
-| Hinzufügen | `PUT …/v2/bringlists/{listUuid}/items` mit `{"changes":[{"itemId","spec","uuid","operation":"TO_PURCHASE", …}],"sender":""}` |
-| Sprache der Listen | `GET …/bringusersettings/{uuid}` (`userlistsettings[].usersettings[]`, Schlüssel `listArticleLanguage`) und `GET …/v2/bringusers/{uuid}` (`userLocale`) |
+| Lists | `GET …/bringusers/{uuid}/lists` → `lists[]` (`listUuid`, `name`, `theme`) |
+| Items | `GET …/v2/bringlists/{listUuid}` → `items.purchase[]` and `items.recently[]` (`uuid`, `itemId`, `specification`) |
+| Add | `PUT …/v2/bringlists/{listUuid}/items` with `{"changes":[{"itemId","spec","uuid","operation":"TO_PURCHASE", …}],"sender":""}` |
+| Article language | `GET …/bringusersettings/{uuid}` (`userlistsettings[].usersettings[]`, key `listArticleLanguage`) and `GET …/v2/bringusers/{uuid}` (`userLocale`) |
 
-**Idempotenz:** Jeder Artikel bekommt beim Hinzufügen eine von der App erzeugte
-`uuid`. Beim Abgleich (Schritt S) wird diese UUID **vor** dem Senden im Journal
-gespeichert. Wiederholt die App nach einem Absturz denselben Aufruf, trifft er
-denselben Eintrag in Bring! statt einen zweiten anzulegen.
+**Idempotency:** every item gets a `uuid` generated by the app when it is
+added. During sync (step S) this UUID is stored in the journal **before**
+sending. If the app repeats the call after a crash, it hits the same entry in
+Bring! instead of creating a second one.
 
-## 4. Artikelkatalog und Sprache
+## 4. Article catalog and language
 
-Bring! speichert Katalogartikel unter einem Schweizerdeutschen Schlüssel
-(`Rahm`, `Poulet`, `Rüebli`) und zeigt sie in der Sprache der Liste an (de-DE:
-„Sahne“, „Hähnchen“, „Karotten“). Nur ein Katalogartikel bekommt Bild und
-Kategorie, alles andere landet als freier Eintrag unter „Eigene Artikel“.
+Bring! stores catalog articles under a Swiss German key (`Rahm`, `Poulet`,
+`Rüebli`) and shows them in the list's language (de-DE: "Sahne", "Hähnchen",
+"Karotten"). Only a catalog article gets an icon and a category; everything
+else ends up as a free entry under "Own articles".
 
-Die App lädt deshalb das Wörterbuch der Listensprache
-(`https://web.getbring.com/locale/articles.<locale>.json`, wie bring-api),
-speichert es lokal und erneuert es nach 30 Tagen. Ist es nicht erreichbar, geht
-der Text unverändert an Bring!. Es fehlt dann nur das Bild, verloren geht nichts.
+The app therefore loads the dictionary of the list's language
+(`https://web.getbring.com/locale/articles.<locale>.json`, as bring-api does),
+stores it locally and renews it after 30 days. If it cannot be reached, the
+text goes to Bring! unchanged. Then only the icon is missing; nothing is lost.
 
-Zuordnung Text → Bring!-Artikel (`BringItemMapper`), bewusst vorsichtig:
+Mapping text → Bring! item (`BringItemMapper`), deliberately cautious:
 
-1. Der ganze Text ist ein Katalogartikel (Groß-/Kleinschreibung egal):
-   `"sahne"` → `Rahm`.
-2. Der Text ist Menge + Katalogartikel oder Katalogartikel + Zusatz:
-   `"2 Liter Milch"` → `Milch` mit Spezifikation `2 Liter`;
+1. The whole text is a catalog article (case ignored): `"sahne"` → `Rahm`.
+2. The text is quantity + catalog article, or catalog article + detail:
+   `"2 Liter Milch"` → `Milch` with specification `2 Liter`;
    `"Milch, laktosefrei"` → `Milch` / `laktosefrei`.
-3. Sonst geht der ganze Text als freier Artikel an Bring!, ohne Aufteilung.
+3. Otherwise the whole text goes to Bring! as a free item, unsplit.
 
-Mengen und Notizen von Alexa (`quantity`, `note`) werden zur Spezifikation.
-Wie Gemini Einträge wirklich formuliert, zeigt K2. Danach passen wir die Regeln
-an. Mit dem Testfeld in der App lässt sich die Zuordnung vorher ausprobieren.
+Alexa's quantities and notes (`quantity`, `note`) become the specification.
+How Gemini actually phrases items will show in K2; the rules get adjusted
+then. The test field in the app lets you try the mapping beforehand.
 
-## 5. Fehler
+## 5. Errors
 
-| Fehler | Reaktion |
+| Error | Reaction |
 |---|---|
-| Falsches Passwort (401 bei der Anmeldung) / ungültige E-Mail (400) | Meldung, nichts gespeichert |
-| Access-Token abgelaufen (401) | einmal per Refresh-Token erneuern, wiederholen |
-| Refresh-Token ungültig | Bring! stoppt, Hinweis „Bring!-Anmeldung erneuern“. Keep und Alexa werden dann auch nicht geleert, denn ohne Bring! wird nichts gelöscht. |
-| 429 / 5xx | Fehlerklasse anzeigen, nächster Lauf |
-| Antwort sieht anders aus | stoppen, nichts löschen, Fehlerklasse anzeigen |
-| Zielliste fehlt | Hinweis „Liste neu auswählen“ |
+| Wrong password (401 at sign-in) / invalid e-mail (400) | message, nothing stored |
+| Access token expired (401) | renew once with the refresh token, repeat |
+| Refresh token invalid | Bring! stops, hint "sign in to Bring! again". Keep and Alexa are not emptied either: without Bring!, nothing is deleted. |
+| 429 / 5xx | show the error class, next run |
+| Answer looks different | stop, delete nothing, show the error class |
+| Target list missing | hint "choose the list again" |
 
-## 6. Bausteine
+## 6. Building blocks
 
 ```
 bring/
 ├── auth/BringAuthClient.kt      bringauth, bringauth/token
-├── auth/BringAccountStore.kt    Konto-IDs, Refresh- und Access-Token (SecretStore)
-├── auth/BringTokenProvider.kt   Access-Token-Cache + Refresh
-├── api/BringApi.kt              Listen, Einträge, hinzufügen, Einstellungen
-├── BringCatalog.kt              Wörterbuch der Listensprache, lokal zwischengespeichert
-├── BringItemMapper.kt           Text → Artikel + Spezifikation
-├── BringTarget.kt               lokaler Stand: Listen, Zielliste, deren Einträge
-└── BringSetup.kt                Anmelden, Aktualisieren, Testartikel, Abmelden
+├── auth/BringAccountStore.kt    account IDs, refresh and access token (SecretStore)
+├── auth/BringTokenProvider.kt   access token cache + refresh
+├── api/BringApi.kt              lists, items, add, settings
+├── BringCatalog.kt              dictionary of the list's language, cached locally
+├── BringItemMapper.kt           text → article + specification
+├── BringTarget.kt               local state: lists, target list, its items
+└── BringSetup.kt                sign in, refresh, test item, sign out
 ```
 
-## 7. Test B auf deinem Gerät
+## 7. Test B on your device
 
-1. Unter **Bring!** E-Mail und Passwort eingeben, „Anmelden“.
-2. Die Zielliste wählen. Für den Test am besten eine eigene, neue Liste in
-   Bring! anlegen (z. B. „Test“).
-3. Unter „Testartikel“ etwas eingeben, z. B. `2 Liter Milch` oder `sahne`. Die
-   App zeigt, wie sie es zuordnet, fügt es hinzu und liest die Liste danach neu.
-   In der Bring!-App sollte der Artikel mit Bild erscheinen.
+1. Under **Bring!** enter e-mail and password, tap "Sign in".
+2. Choose the target list. Best create a separate new list in Bring! for the
+   test (e.g. "Test").
+3. Under "Test item" type something, e.g. `2 Liter Milch` or `sahne`. The app
+   shows how it maps it, adds it and reads the list again. The item should
+   appear in the Bring! app with its icon.
 
-Danach folgt Schritt S: der Abgleich mit Journal für Keep und Alexa, zunächst
-ohne Löschen.
+Next is step S: the sync with a journal for Keep and Alexa, without deleting
+at first.

@@ -20,7 +20,7 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
   - Anything that needs the real device or the real API needs a visible result in the app.
 - Device tests: the user installs an APK, tests, and reports back with screenshots.
   - Hand out test APKs **one step at a time** (K1, K2, A1, …). Say exactly what to tap and what to check.
-- **Releases only when the user explicitly asks.** Without that: no version bump, no change to `.release-request.json`, no merge to `main`. Work happens on a feature branch (currently `claude/zealous-galileo-g5isem`).
+- **Releases only when the user explicitly asks.** Without that: no version bump, no change to `.release-request.json`, no merge to `main`. Work happens on a feature branch (currently `claude/dazzling-heisenberg-u5116p`; it contains all of `claude/zealous-galileo-g5isem`).
 - Same conventions as the user's repos `kimlca/WearIntercomUnlock` and `kimlca/GalaxyTimerSync`: release workflow, secret names, CLAUDE.md style.
 
 ## Security rules (non-negotiable)
@@ -39,7 +39,7 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
 - The Google master token (`aas_et/…`) grants full account access. Treat it accordingly.
 - Never commit signing keys. `signing/`, `*.jks`, `*.keystore` and `keystore.properties` are in `.gitignore`.
 
-## Status (2026-12-12)
+## Status (2026-12-12, evening)
 
 | Step | Contents | Status |
 |---|---|---|
@@ -49,14 +49,14 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
 | **K2** | Local Keep copy, incremental sync, choice of the inbox list, preview | built, JVM tests green, **device test pending** |
 | **A1** | Alexa: Amazon sign-in inside the app, choose list, preview | built, JVM tests green, **device test pending** |
 | Rename | AssistantToBring, signed releases, English/German UI | done |
-| B | Bring! integration: sign-in, choose list, add items | next |
-| S | Sync with a journal for both sources, no deletion yet | open |
+| **B** | Bring!: sign-in (password not stored), choose target list, test item with catalog matching | built, JVM tests green, **device test pending** (needs a release-signed APK, see below) |
+| S | Sync with a journal for both sources, no deletion yet | **next** |
 | K3 / A3 | Delete in Keep or Alexa after Bring! confirmed | open |
 | W | Automatic run every 15 minutes (WorkManager) | open |
 
 Since the rename, the release-signed APK (R8-minified) has **not yet been confirmed on a device**. Earlier device tests used debug builds. The Google sign-in now runs through the shared `WebLoginScreen` and should be checked again.
 
-The user chose the order: first Alexa (A1), then Bring! (B). Details are in `docs/keep-integration-plan.md` and `docs/alexa-integration-plan.md` (German).
+The user chose the order: first Alexa (A1), then Bring! (B). Details are in `docs/keep-integration-plan.md`, `docs/alexa-integration-plan.md` (German) and `docs/bring-integration-plan.md` (English).
 
 ## Architecture
 
@@ -64,14 +64,17 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
 
 | Package | Contents |
 |---|---|
-| `core/` | `Secret` (value class, hides itself), `SecretStore` (`Read.Missing/Present/Unreadable`, names `[a-z][a-z0-9_]{0,63}`), `KeystoreAesGcm` (alias `assistanttobring.secrets.v1`), `AeadCipher`, `AtomicFiles` |
+| `core/` | `AccessToken` + `AccessTokenSource` (shared by Keep and Bring!), `Secret` (value class, hides itself), `SecretStore` (`Read.Missing/Present/Unreadable`, names `[a-z][a-z0-9_]{0,63}`), `KeystoreAesGcm` (alias `assistanttobring.secrets.v1`), `AeadCipher`, `AtomicFiles` |
 | `keep/auth/` | gpsoauth port: `GoogleAuthClient` (`exchangeToken`, `keepAccessToken`), `AuthProtocol`, `Http11`, `TlsSocketAuthTransport`, `AndroidTls`, `KeepAccountStore`, `KeepTokenProvider`, `EmbeddedLogin`, `KeepAuthException` |
 | `keep/api/` | `KeepApi` (`POST https://www.googleapis.com/notes/v1/changes`), `KeepNodes` |
 | `keep/` | `KeepInbox` (incremental sync and merge, list choice, overview), `KeepState`/`KeepStateStore` (`noBackupFilesDir/keep_state.json`), `KeepSetup` (connect, refresh, sign out) |
 | `alexa/auth/` | `AmazonLogin` (device identity, PKCE, sign-in URL), `AmazonAuthClient` (register, cookies, csrf), `CookieJar`, `AlexaAccountStore`, `AlexaSessionProvider`, `AmazonAuthException` |
 | `alexa/api/` | `AlexaListsApi` (lists, items) |
 | `alexa/` | `AlexaInbox` (`alexa_state.json`), `AlexaSetup` |
-| `ui/` | `common/WebLoginScreen` (WebView with host allowlist, external links open in the browser), `setup/` (Keep), `alexa/`, `theme/` |
+| `bring/auth/` | `BringAuthClient` (login, refresh), `BringAccountStore` (account IDs, refresh + access token; never the password), `BringTokenProvider` |
+| `bring/api/` | `BringApi` (lists, list items, add, user settings, user) |
+| `bring/` | `BringCatalog` + `BringLocales` (article dictionaries), `BringItemMapper` (text → catalog key + spec), `BringTarget` (`bring_state.json`), `BringSetup` |
+| `ui/` | `common/WebLoginScreen` (WebView with host allowlist, external links open in the browser), `setup/` (Keep), `alexa/`, `bring/`, `theme/` |
 | root | `AssistantToBringApp` (holds `AppContainer`), `AppContainer` (wiring, one OkHttp client with a 60 s call timeout), `MainActivity` |
 
 ### Google Keep (port of gpsoauth and gkeepapi)
@@ -129,6 +132,18 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
 
 **Storage:** the device identity (`alexa_device`) survives sign-out. Fully invalidating the access needs deregistering the device in the Amazon account.
 
+### Bring! (port of bring-api 1.1.2)
+
+**Sign-in:** e-mail + password in a form in the app (Bring! has no embeddable login page). `POST api.getbring.com/rest/v2/bringauth` (form) → `uuid`, `publicUuid`, `bringListUUID`, access + refresh token. The password is wrapped in `Secret`, sent once and never stored. Refresh: `POST v2/bringauth/token` (`grant_type=refresh_token`); 401 or 400 `invalid_grant` → `RefreshRefused`, tokens are dropped, the UI asks for the password again.
+
+**Headers:** `X-BRING-API-KEY` (public app key), `X-BRING-CLIENT: android`, `X-BRING-APPLICATION: bring`, `X-BRING-COUNTRY: DE`, `X-BRING-USER-UUID`, `X-BRING-PUBLIC-USER-UUID`, `Authorization: Bearer`.
+
+**Lists:** `GET bringusers/{uuid}/lists`, `GET v2/bringlists/{listUuid}` (`items.purchase[]`), add with `PUT v2/bringlists/{listUuid}/items` (`changes[]` with `itemId`, `spec`, app-generated `uuid`, `operation: TO_PURCHASE`). The uuid is meant to be journaled before sending in step S, so a repeated call hits the same entry.
+
+**Catalog:** catalog keys are de-CH (`Rahm`); lists show them in their `listArticleLanguage` (from `bringusersettings/{uuid}`, else `userLocale`). Dictionaries come from `web.getbring.com/locale/articles.<locale>.json`, cached 30 days in `noBackupFilesDir/bring_articles`; failure is not an error (text goes unchanged). The mapper only splits a text (leading/trailing quantity, comma, parenthesis) when the rest is a catalog article.
+
+No target list is preselected on purpose, so a test item cannot land on the main list by accident.
+
 ### UI and language
 
 - Compose and Material 3. The start screen has one card per source.
@@ -144,7 +159,7 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
   - minSdk 29, compileSdk 37.2, targetSdk 37, JDK 17+ (CI uses 21).
 - Libraries: OkHttp 5.5.1 (MockWebServer in tests), kotlinx-serialization-json 1.13.0 (`JsonElement` only, no plugin), coroutines 1.11.0, lifecycle 2.11.1.
 - The configuration cache is **off**: the Compose compiler plugin breaks `produceReleaseComposeMapping`.
-- Commands: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` (116 JVM tests, lint clean as of 5d00ce8).
+- Commands: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` (148 JVM tests, lint clean as of the Bring! commit).
 - In the cloud container:
   - **No emulator** (no KVM).
   - **Maven Central may answer HTTP 429.** Workaround outside the repo, as the file `~/.gradle/init.d/central-mirror.gradle.kts`:
@@ -183,12 +198,9 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
   - Never ask for the key in the chat.
   - The release key exists in no container.
 
-## Next step: Bring! (B)
+## Next step: sync (S)
 
-- Bring! has no official API. Use the unofficial web/app API that common open-source clients (e.g. the Home Assistant integration) use:
-  - login with email and password → access token, refresh token, user UUID
-  - list choice
-  - adding an item (name plus specification)
-- The sign-in must happen in the app. The password is used only for the login and is never stored; only tokens go into `SecretStore`.
-- Then S: a journal per item (read in source → added in Bring! confirmed → deleted in source), so that a crash at any point loses nothing and duplicates nothing.
-- Check against the K2/A1 preview how Gemini and Alexa phrase items: quantities in the text, one line per item, and so on.
+- A journal per item, keyed by (source, item id): read in source → Bring! uuid chosen and persisted → added in Bring! confirmed → (later, K3/A3) deleted in source. A crash at any point must lose nothing and duplicate nothing.
+- Use `BringItemMapper` for the text; Alexa's `quantity`/`note` go in as `extraSpec`.
+- No deletion in S. Check against the K2/A1 preview how Gemini and Alexa phrase items and adjust the mapper.
+- Device tests for K2, A1 and B are still open; they need a release-signed prerelease APK (user's OK required).
