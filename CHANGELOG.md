@@ -4,6 +4,10 @@ All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
+## [0.3.0]
+
+Third test version for the device: notifications when a connection stops working. Nothing is deleted in Keep or Alexa yet.
+
 ### Added
 - Connection alerts: every 6 hours (when online) the app checks Google Keep, Alexa and Bring! in the background and shows an Android notification when a connection stops working. A sign-in that is no longer accepted is reported at once, other problems only if they are still there at the next check; the notification repeats daily until the connection works again. The new card "Connection alerts" asks for the notification permission and offers "Check now" and "Test notification".
 
