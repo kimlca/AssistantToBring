@@ -39,22 +39,22 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
 - The Google master token (`aas_et/…`) grants full account access. Treat it accordingly.
 - Never commit signing keys. `signing/`, `*.jks`, `*.keystore` and `keystore.properties` are in `.gitignore`.
 
-## Status (2026-12-12, evening)
+## Status (2026-12-13)
 
 | Step | Contents | Status |
 |---|---|---|
 | Setup | Kotlin, Compose, Gradle KTS | done |
 | Secrets | `Secret`, `SecretStore`, `KeystoreAesGcm` | done; `KeystoreSecretStoreTest` (androidTest) never run, no device attached |
 | **K1** | Keep sign-in: own gpsoauth port, Google sign-in inside the app | **passed on the device** (23 lists read) |
-| **K2** | Local Keep copy, incremental sync, choice of the inbox list, preview | built, JVM tests green, **device test pending** |
-| **A1** | Alexa: Amazon sign-in inside the app, choose list, preview | built, JVM tests green, **device test pending** |
+| **K2** | Local Keep copy, incremental sync, choice of the inbox list, preview | **passed on the device** with v0.1.0 (2026-12-13) |
+| **A1** | Alexa: Amazon sign-in inside the app, choose list, preview | built, JVM tests green, **device test pending** (in v0.1.0, handed out after K2) |
 | Rename | AssistantToBring, signed releases, English/German UI | done |
 | **B** | Bring!: sign-in (password not stored), choose target list, test item with catalog matching | built, JVM tests green, **device test pending** (needs a release-signed APK, see below) |
 | S | Sync with a journal for both sources, no deletion yet | **next** |
 | K3 / A3 | Delete in Keep or Alexa after Bring! confirmed | open |
 | W | Automatic run every 15 minutes (WorkManager) | open |
 
-Since the rename, the release-signed APK (R8-minified) has **not yet been confirmed on a device**. Earlier device tests used debug builds. The Google sign-in now runs through the shared `WebLoginScreen` and should be checked again.
+The release-signed, R8-minified APK v0.1.0 runs on the device: Google sign-in through `WebLoginScreen` and the Keep preview (K1 again, K2) work. The user reported "works so far" without details on how Gemini phrases items; ask when the sync (S) needs it.
 
 The user chose the order: first Alexa (A1), then Bring! (B). Details are in `docs/keep-integration-plan.md`, `docs/alexa-integration-plan.md` (German) and `docs/bring-integration-plan.md` (English).
 
@@ -203,4 +203,4 @@ No target list is preselected on purpose, so a test item cannot land on the main
 - A journal per item, keyed by (source, item id): read in source → Bring! uuid chosen and persisted → added in Bring! confirmed → (later, K3/A3) deleted in source. A crash at any point must lose nothing and duplicate nothing.
 - Use `BringItemMapper` for the text; Alexa's `quantity`/`note` go in as `extraSpec`.
 - No deletion in S. Check against the K2/A1 preview how Gemini and Alexa phrase items and adjust the mapper.
-- Device tests for K2, A1 and B are still open; they need a release-signed prerelease APK (user's OK required).
+- Device tests for A1 and B are still open; both are in v0.1.0, no new APK needed.
