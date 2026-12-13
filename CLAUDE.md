@@ -50,7 +50,7 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
 | **A1** | Alexa: Amazon sign-in inside the app, choose list, preview | **passed on the device** with v0.1.0 (2 lists, 31 completed items read); list name of the built-in list not recognised, see Alexa section |
 | Rename | AssistantToBring, signed releases, English/German UI | done |
 | **B** | Bring!: sign-in (password not stored), choose target list, test item with catalog matching | sign-in, 10 lists, target list and de-DE catalog (366 articles) **work on the device** with v0.1.0; test item not yet tried |
-| **S** | Transfer with a journal for both sources, button "Transfer now", no deletion | built, JVM tests green, prerelease 0.2.0 requested, **device test pending** |
+| **S** | Transfer with a journal for both sources, button "Transfer now", no deletion | built, JVM tests green, in prerelease 0.2.0, **device test pending** |
 | **N** | Connection alerts: background check every 6 h (WorkManager), Android notification on a broken connection, repeated daily (user request 2026-12-13) | built after 0.2.0, JVM tests green (171), **device test pending** (needs the next prerelease) |
 | K3 / A3 | Delete in Keep or Alexa after Bring! confirmed | **next** |
 | W | Automatic run every 15 minutes (WorkManager; can share the scheduling of N) | open |
@@ -181,7 +181,7 @@ No target list is preselected on purpose, so a test item cannot land on the main
 
 ## Release and signing
 
-- Version: `bring.versionCode` / `bring.versionName` in `gradle.properties`. Currently 3 / 0.2.0. **v0.1.0 published as a prerelease on 2026-12-13** (signed, certificate SHA-256 checked against the one below) for the device tests K2, A1 and B; **v0.2.0 requested as a prerelease on 2026-12-13** for the device test S.
+- Version: `bring.versionCode` / `bring.versionName` in `gradle.properties`. Currently 3 / 0.2.0. **v0.1.0 published as a prerelease on 2026-12-13** (signed, certificate SHA-256 checked against the one below) for the device tests K2, A1 and B; **v0.2.0 published as a prerelease on 2026-12-13** (signed, certificate checked) for the device test S; the connection alerts (N) came after it.
 - `verify.yml` runs on every push without secrets: tests, lint, unsigned release build.
 - `release.yml` triggers on a push to `main` that changes `.release-request.json`:
   - It tests, builds, signs, checks with `apksigner`, and publishes `AssistantToBring-x.y.z.apk` as release `vx.y.z`.
