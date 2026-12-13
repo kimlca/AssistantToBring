@@ -47,9 +47,9 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
 | Secrets | `Secret`, `SecretStore`, `KeystoreAesGcm` | done; `KeystoreSecretStoreTest` (androidTest) never run, no device attached |
 | **K1** | Keep sign-in: own gpsoauth port, Google sign-in inside the app | **passed on the device** (23 lists read) |
 | **K2** | Local Keep copy, incremental sync, choice of the inbox list, preview | **passed on the device** with v0.1.0 (2026-12-13) |
-| **A1** | Alexa: Amazon sign-in inside the app, choose list, preview | built, JVM tests green, **device test pending** (in v0.1.0, handed out after K2) |
+| **A1** | Alexa: Amazon sign-in inside the app, choose list, preview | **passed on the device** with v0.1.0 (2 lists, 31 completed items read); list name of the built-in list not recognised, see Alexa section |
 | Rename | AssistantToBring, signed releases, English/German UI | done |
-| **B** | Bring!: sign-in (password not stored), choose target list, test item with catalog matching | built, JVM tests green, **device test pending** (needs a release-signed APK, see below) |
+| **B** | Bring!: sign-in (password not stored), choose target list, test item with catalog matching | sign-in, 10 lists, target list and de-DE catalog (366 articles) **work on the device** with v0.1.0; test item not yet tried |
 | S | Sync with a journal for both sources, no deletion yet | **next** |
 | K3 / A3 | Delete in Keep or Alexa after Bring! confirmed | open |
 | W | Automatic run every 15 minutes (WorkManager) | open |
@@ -129,6 +129,7 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
 - `/lists/{id}/items/fetch?limit=100`
 - A 401, 403 or 3xx invalidates the session and retries once.
 - Deleting needs the item's `version` (not built yet).
+- On the device (v0.1.0) the shopping list showed as "(untitled)": its `listType` is neither `SHOPPING_LIST` nor `TO_DO`. The list chooser now shows the raw type for unknown types; read the real value from the next build's screenshot and map it.
 
 **Storage:** the device identity (`alexa_device`) survives sign-out. Fully invalidating the access needs deregistering the device in the Amazon account.
 
@@ -203,4 +204,4 @@ No target list is preselected on purpose, so a test item cannot land on the main
 - A journal per item, keyed by (source, item id): read in source → Bring! uuid chosen and persisted → added in Bring! confirmed → (later, K3/A3) deleted in source. A crash at any point must lose nothing and duplicate nothing.
 - Use `BringItemMapper` for the text; Alexa's `quantity`/`note` go in as `extraSpec`.
 - No deletion in S. Check against the K2/A1 preview how Gemini and Alexa phrase items and adjust the mapper.
-- Device tests for A1 and B are still open; both are in v0.1.0, no new APK needed.
+- Still open on the device: the Bring! test item (in v0.1.0). Gemini's phrasing seen so far: single words ("Wurst", "Wasser").
