@@ -4,6 +4,10 @@ All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
+## [0.2.0]
+
+Second test version for the device: the transfer to Bring!. Nothing is deleted in Keep or Alexa yet.
+
 ### Added
 - Transfer to Bring! (S): "Transfer now" copies new items from the Keep inbox list and the Alexa list to the chosen Bring! list. A journal remembers every item, so nothing is sent twice, also after a crash or a failed connection; the Bring! list is read back to confirm. Articles already on the Bring! list are not added again. Nothing is deleted in Keep or Alexa yet.
 
