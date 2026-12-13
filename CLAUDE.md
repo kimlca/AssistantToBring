@@ -177,7 +177,7 @@ No target list is preselected on purpose, so a test item cannot land on the main
 
 ## Release and signing
 
-- Version: `bring.versionCode` / `bring.versionName` in `gradle.properties`. Currently 2 / 0.1.0; v0.1.0 requested as a prerelease on 2026-12-13 for the device tests K2, A1 and B.
+- Version: `bring.versionCode` / `bring.versionName` in `gradle.properties`. Currently 2 / 0.1.0. **v0.1.0 published as a prerelease on 2026-12-13** (signed, certificate SHA-256 checked against the one below) for the device tests K2, A1 and B.
 - `verify.yml` runs on every push without secrets: tests, lint, unsigned release build.
 - `release.yml` triggers on a push to `main` that changes `.release-request.json`:
   - It tests, builds, signs, checks with `apksigner`, and publishes `AssistantToBring-x.y.z.apk` as release `vx.y.z`.
@@ -190,7 +190,7 @@ No target list is preselected on purpose, so a test item cannot land on the main
 - Signing key:
   - EC P-256 in `signing/release.jks`, alias `release`; store password and key password are identical.
   - Certificate SHA-256: `51:AF:1C:DF:68:BC:CC:A3:78:D7:3D:5F:CD:71:7A:10:B0:1C:D7:8A:89:21:1D:37:0E:D6:DA:0A:C2:4C:CD:52`.
-  - Repository secrets: `SIGNING_KEY_BASE64` and `SIGNING_PASSWORD`. The user got both values as a file on 2026-12-12 and keeps the only copy. Whether they are set on GitHub is not confirmed yet.
+  - Repository secrets: `SIGNING_KEY_BASE64` and `SIGNING_PASSWORD`. The user got both values as a file on 2026-12-12 and keeps the only copy. They are set on GitHub: the v0.1.0 release was signed with them.
   - Whether `verify.yml` passed on GitHub has not been checked either; the session cannot read workflow runs.
   - Without them, `assembleRelease` stays unsigned.
 - **Consequence for device tests:** the APK on the user's phone is signed with the release key. A debug APK from a new container has a different key and does **not** install over it; the user would have to uninstall the app and lose their sign-ins.
