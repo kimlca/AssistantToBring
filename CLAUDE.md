@@ -35,10 +35,11 @@ Bring! has confirmed it. If in doubt, stop rather than delete. No item may be lo
 ## Status
 
 Device-tested: Keep sign-in and list (K1, K2), Alexa sign-in and list (A1),
-Bring! sign-in and target list (B), transfer (S, v0.2.0).
-Built, device test pending: connection alerts (N, v0.3.0), check off / delete
-in the source (K3/A3), automatic run every 15 min (W), in-app update (U),
-three-tab layout, Bring! test item. These are in v0.4.0.
+Bring! sign-in and target list (B), transfer (S, v0.2.0), three-tab layout and
+checking off in a Keep test list (v0.4.0, 2026-12-13).
+Device test pending: delete mode, checking off in Alexa, automatic run every
+15 min (W), connection alerts (N), Bring! test item, in-app update (U: from
+0.5.0 on, the repository is public).
 After v0.4.0: background settings (`health/BackgroundHealth`, as in
 GalaxyTimerSync: battery unrestricted, not paused when unused); transfer watch
 (`health/TransferWatch`: no automatic run for 4 h, items stuck > 24 h, both
@@ -115,7 +116,7 @@ is German (`res/values-de`); every text needs both.
    `SIGNING_KEY_BASE64`, `SIGNING_PASSWORD`), verifies and publishes
    `AssistantToBring-x.y.z.apk` as release `vx.y.z`.
 
-- Current version: 0.4.0 (versionCode 5), prerelease.
+- Current version: 0.5.0 (versionCode 6), prerelease.
 - Signing certificate SHA-256:
   `51:AF:1C:DF:68:BC:CC:A3:78:D7:3D:5F:CD:71:7A:10:B0:1C:D7:8A:89:21:1D:37:0E:D6:DA:0A:C2:4C:CD:52`.
   Check every release APK against it.

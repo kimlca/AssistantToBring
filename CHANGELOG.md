@@ -4,6 +4,10 @@ All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
+## [0.5.0]
+
+Fifth test version for the device: background settings against battery saving, a sign of life and warnings when the transfer stalls or items hang, and a diagnostic report. The first version that can be installed with the in-app update.
+
 ### Added
 - Background settings (as in GalaxyTimerSync): *Settings → Background* shows whether the battery use is unrestricted and whether Android may pause the app when unused, with buttons that open the matching Android settings, and a hint for Samsung's "Never sleeping apps" list. The overview shows a notice while either is not set.
 - Sign of life: with the automatic transfer on, the overview shows the time of the last automatic run, also of runs that had nothing to do. If no automatic run came for 4 hours, the card says so and a notification appears (checked by the background checks, repeated daily).
