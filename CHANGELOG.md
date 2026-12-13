@@ -7,6 +7,9 @@ All notable changes. The section of a version becomes its release notes.
 ### Added
 - Connection alerts: every 6 hours (when online) the app checks Google Keep, Alexa and Bring! in the background and shows an Android notification when a connection stops working. A sign-in that is no longer accepted is reported at once, other problems only if they are still there at the next check; the notification repeats daily until the connection works again. The new card "Connection alerts" asks for the notification permission and offers "Check now" and "Test notification".
 
+### Fixed
+- Alexa: the built-in shopping list (type `SHOP` on amazon.de) is shown as "Shopping list" and sorted first.
+
 ## [0.2.0]
 
 Second test version for the device: the transfer to Bring!. Nothing is deleted in Keep or Alexa yet.

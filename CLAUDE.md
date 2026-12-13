@@ -47,11 +47,11 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
 | Secrets | `Secret`, `SecretStore`, `KeystoreAesGcm` | done; `KeystoreSecretStoreTest` (androidTest) never run, no device attached |
 | **K1** | Keep sign-in: own gpsoauth port, Google sign-in inside the app | **passed on the device** (23 lists read) |
 | **K2** | Local Keep copy, incremental sync, choice of the inbox list, preview | **passed on the device** with v0.1.0 (2026-12-13) |
-| **A1** | Alexa: Amazon sign-in inside the app, choose list, preview | **passed on the device** with v0.1.0 (2 lists, 31 completed items read); list name of the built-in list not recognised, see Alexa section |
+| **A1** | Alexa: Amazon sign-in inside the app, choose list, preview | **passed on the device** with v0.1.0 (2 lists, 31 completed items read); built-in list type is `SHOP`, mapped after v0.2.0 |
 | Rename | AssistantToBring, signed releases, English/German UI | done |
 | **B** | Bring!: sign-in (password not stored), choose target list, test item with catalog matching | sign-in, 10 lists, target list and de-DE catalog (366 articles) **work on the device** with v0.1.0; test item not yet tried |
-| **S** | Transfer with a journal for both sources, button "Transfer now", no deletion | built, JVM tests green, in prerelease 0.2.0, **device test pending** |
-| **N** | Connection alerts: background check every 6 h (WorkManager), Android notification on a broken connection, repeated daily (user request 2026-12-13) | built after 0.2.0, JVM tests green (171), **device test pending** (needs the next prerelease) |
+| **S** | Transfer with a journal for both sources, button "Transfer now", no deletion | **passed on the device** with v0.2.0 (2026-12-13): Keep "Wurst" and "Wasser" transferred, second run "nothing new" |
+| **N** | Connection alerts: background check every 6 h (WorkManager), Android notification on a broken connection, repeated daily (user request 2026-12-13) | built after 0.2.0, JVM tests green (172), **device test pending** (needs the next prerelease) |
 | K3 / A3 | Delete in Keep or Alexa after Bring! confirmed | **next** |
 | W | Automatic run every 15 minutes (WorkManager; can share the scheduling of N) | open |
 
@@ -132,7 +132,7 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
 - `/lists/{id}/items/fetch?limit=100`
 - A 401, 403 or 3xx invalidates the session and retries once.
 - Deleting needs the item's `version` (not built yet).
-- On the device (v0.1.0) the shopping list showed as "(untitled)": its `listType` is neither `SHOPPING_LIST` nor `TO_DO`. The list chooser now shows the raw type for unknown types; read the real value from the next build's screenshot and map it.
+- On the device (amazon.de) the built-in shopping list has `listType` `SHOP` (seen with v0.2.0), not `SHOPPING_LIST`; both count as the shopping list (`AlexaNodes.isShopping`). Unknown types still show their raw value.
 
 **Storage:** the device identity (`alexa_device`) survives sign-out. Fully invalidating the access needs deregistering the device in the Amazon account.
 
@@ -225,4 +225,4 @@ No target list is preselected on purpose, so a test item cannot land on the main
 - Delete only entries in state `IN_BRING`, and only if the source item still has the journaled text (Keep) or `version` (Alexa: `DELETE …/items/{id}?version=`); a mismatch means it was edited: do not delete.
 - Keep: send the raw node back with `timestamps.deleted` (see the Keep plan). After a confirmed delete, drop the journal entry.
 - Test on the device with a separate test list first, as the plans say.
-- Still open on the device: S (needs a prerelease 0.2.0 with the user's OK) and the Bring! test item.
+- Still open on the device: the connection alerts (N) and the Bring! test item.

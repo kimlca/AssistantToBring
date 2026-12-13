@@ -97,6 +97,15 @@ class AlexaInboxTest {
     }
 
     @Test
+    fun `the SHOP type seen on amazon_de sorts as the shopping list`() {
+        lists = """[
+            {"listId":"C","listName":"Baumarkt","listType":"CUSTOM"},
+            {"listId":"S","listName":null,"listType":"SHOP"}]"""
+        val overview = inbox.refresh(api)
+        assertEquals(listOf("S", "C"), overview.lists.map { it.id })
+    }
+
+    @Test
     fun `fewer active entries than Alexa counts marks the list incomplete`() {
         lists = """[{"listId":"S","listType":"SHOPPING_LIST","totalActiveItemsCount":"{\"count\":5}"}]"""
         items["S"] = "[" + item("1", "Milch") + "]"

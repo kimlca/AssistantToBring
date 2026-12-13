@@ -36,7 +36,7 @@ delete anything in Keep or Alexa yet**, and it does not run on its own yet.
 | K2 | Choose the Keep inbox list, preview of the items that would be moved | **works on the device** (v0.1.0) |
 | A1 | Amazon sign-in inside the app, choose the Alexa list, preview | **works on the device** (v0.1.0) |
 | B | Bring! sign-in, choose the target list, add a test item | sign-in and list **work on the device** (v0.1.0) |
-| S | Transfer from Keep and Alexa to Bring! with "Transfer now", without deleting in the source | built, device test pending |
+| S | Transfer from Keep and Alexa to Bring! with "Transfer now", without deleting in the source | **works on the device** (v0.2.0) |
 | N | Notification when a connection stops working or a sign-in expires, repeated daily | built, device test pending |
 | K3 / A3 | Delete in Keep or Alexa, only after Bring! confirmed the item | planned |
 | W | Automatic run every 15 minutes | planned |

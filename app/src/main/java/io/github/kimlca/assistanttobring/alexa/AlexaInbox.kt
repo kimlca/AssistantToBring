@@ -21,7 +21,12 @@ import java.time.Instant
 /** Field access for the raw Alexa list and item objects. */
 object AlexaNodes {
     const val SHOPPING_LIST = "SHOPPING_LIST"
+
+    /** What amazon.de returned for the built-in shopping list on the device (v0.2.0). */
+    const val SHOP = "SHOP"
     const val TO_DO = "TO_DO"
+
+    fun isShopping(type: String?) = type == SHOPPING_LIST || type == SHOP
 
     fun listId(list: JsonObject) = list.str("listId")
     fun listName(list: JsonObject) = list.str("listName").orEmpty().trim()
@@ -139,7 +144,7 @@ class AlexaInbox(
                 incomplete = items.size >= AlexaListsApi.ITEM_LIMIT || (count != null && activeFetched < count),
             )
         }.sortedWith(
-            compareBy<ListSummary> { it.type != AlexaNodes.SHOPPING_LIST }
+            compareBy<ListSummary> { !AlexaNodes.isShopping(it.type) }
                 .thenBy { it.type != AlexaNodes.TO_DO }
                 .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
         )
