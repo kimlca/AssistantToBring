@@ -125,4 +125,40 @@
     <string name="bring_error_rate_limited">Bring! reports too many requests. Please try again later.</string>
     <string name="bring_error_http">Bring! error: HTTP %1$d</string>
     <string name="bring_error_unexpected">Bring! responds differently than expected (%1$s). The unofficial API may have changed.</string>
+
+    <string name="transfer_title">Transfer to Bring!</string>
+    <string name="transfer_waiting_line">%1$s: %2$s</string>
+    <plurals name="transfer_waiting">
+        <item quantity="one">%d new item waiting</item>
+        <item quantity="other">%d new items waiting</item>
+    </plurals>
+    <string name="transfer_no_source">Choose an inbox list in Google Keep or Alexa and a Bring! list first.</string>
+    <string name="transfer_now">Transfer now</string>
+    <string name="transfer_working">Transferring …</string>
+    <string name="transfer_no_delete">Nothing is deleted in Keep or Alexa yet. The app remembers what it has already transferred and sends each item only once.</string>
+    <string name="transfer_last_run">Last run: %1$s</string>
+    <string name="transfer_history_show">Show earlier runs</string>
+    <string name="transfer_history_hide">Hide earlier runs</string>
+    <string name="transfer_bring_failed">Nothing sent to Bring!: %1$s</string>
+    <string name="transfer_source_failed">%1$s: not read, %2$s</string>
+    <string name="transfer_source_skipped">%1$s: not set up</string>
+    <string name="transfer_nothing_new">nothing new</string>
+    <plurals name="transfer_sent">
+        <item quantity="one">%d transferred</item>
+        <item quantity="other">%d transferred</item>
+    </plurals>
+    <plurals name="transfer_already_on_list">
+        <item quantity="one">%d already on the Bring! list</item>
+        <item quantity="other">%d already on the Bring! list</item>
+    </plurals>
+    <plurals name="transfer_unconfirmed">
+        <item quantity="one">%d sent but not found on the list, will be tried again</item>
+        <item quantity="other">%d sent but not found on the list, will be tried again</item>
+    </plurals>
+    <string name="failure_network">no connection</string>
+    <string name="failure_sign_in">the sign-in is no longer accepted, please sign in again</string>
+    <string name="failure_rate_limited">too many requests, will be tried again later</string>
+    <string name="failure_http">server error HTTP %1$s</string>
+    <string name="failure_changed">unexpected answer (%1$s), the unofficial API may have changed</string>
+    <string name="failure_not_ready">no Bring! list chosen</string>
 </resources>

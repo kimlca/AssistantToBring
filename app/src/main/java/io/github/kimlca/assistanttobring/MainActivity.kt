@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,9 @@ import io.github.kimlca.assistanttobring.ui.alexa.AmazonLoginScreen
 import io.github.kimlca.assistanttobring.ui.bring.BringSection
 import io.github.kimlca.assistanttobring.ui.bring.BringUiState
 import io.github.kimlca.assistanttobring.ui.bring.BringViewModel
+import io.github.kimlca.assistanttobring.ui.sync.TransferSection
+import io.github.kimlca.assistanttobring.ui.sync.TransferUiState
+import io.github.kimlca.assistanttobring.ui.sync.TransferViewModel
 import io.github.kimlca.assistanttobring.ui.setup.GoogleLoginScreen
 import io.github.kimlca.assistanttobring.ui.setup.KeepSection
 import io.github.kimlca.assistanttobring.ui.setup.KeepSetupUiState
@@ -47,6 +51,17 @@ class MainActivity : ComponentActivity() {
                 val alexaState by alexa.state.collectAsStateWithLifecycle()
                 val bring: BringViewModel = viewModel()
                 val bringState by bring.state.collectAsStateWithLifecycle()
+                val transfer: TransferViewModel = viewModel()
+                val transferState by transfer.state.collectAsStateWithLifecycle()
+                // Another list chosen or a card refreshed: the waiting counts may have changed.
+                LaunchedEffect(state.overview, alexaState.overview, bringState.overview) { transfer.reload() }
+                val onTransfer = {
+                    transfer.transferNow {
+                        keepSetup.reload()
+                        alexa.reload()
+                        bring.reload()
+                    }
+                }
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     val content = Modifier
                         .padding(innerPadding)
@@ -68,7 +83,7 @@ class MainActivity : ComponentActivity() {
                             modifier = content,
                         )
                     } else {
-                        HomeScreen(state, keepSetup, alexaState, alexa, bringState, bring, modifier = content)
+                        HomeScreen(state, keepSetup, alexaState, alexa, bringState, bring, transferState, onTransfer, modifier = content)
                     }
                 }
             }
@@ -84,6 +99,8 @@ fun HomeScreen(
     alexa: AlexaViewModel,
     bringState: BringUiState,
     bring: BringViewModel,
+    transferState: TransferUiState,
+    onTransfer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -98,6 +115,7 @@ fun HomeScreen(
             text = stringResource(R.string.home_tagline),
             style = MaterialTheme.typography.bodyLarge,
         )
+        TransferSection(transferState, onTransfer)
         KeepSection(state, keepSetup)
         AlexaSection(alexaState, alexa)
         BringSection(bringState, bring)

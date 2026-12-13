@@ -13,6 +13,10 @@ import io.github.kimlca.assistanttobring.bring.api.BringApi
 import io.github.kimlca.assistanttobring.bring.auth.BringAccountStore
 import io.github.kimlca.assistanttobring.bring.auth.BringAuthClient
 import io.github.kimlca.assistanttobring.core.SecretStore
+import io.github.kimlca.assistanttobring.sync.AlexaTransferSource
+import io.github.kimlca.assistanttobring.sync.KeepTransferSource
+import io.github.kimlca.assistanttobring.sync.Transfer
+import io.github.kimlca.assistanttobring.sync.TransferJournal
 import io.github.kimlca.assistanttobring.keep.KeepInbox
 import io.github.kimlca.assistanttobring.keep.KeepSetup
 import io.github.kimlca.assistanttobring.keep.KeepStateStore
@@ -68,5 +72,14 @@ class AppContainer(context: Context) {
             BringCatalog.downloader(httpClient),
         ),
         apiFactory = { account, tokens -> BringApi(httpClient, account, tokens) },
+    )
+
+    val transfer = Transfer(
+        sources = listOf(
+            KeepTransferSource(keepAccounts, keepSetup, keepInbox),
+            AlexaTransferSource(alexaAccounts, alexaSetup, alexaInbox),
+        ),
+        destination = bringSetup::destination,
+        journal = TransferJournal(File(context.applicationContext.noBackupFilesDir, "transfer_journal.json")),
     )
 }

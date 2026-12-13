@@ -26,16 +26,17 @@ settings).
 
 ## Status
 
-The app is under construction. It can sign in to all three services and
-read them. It does **not move or delete anything automatically yet.**
+The app is under construction. It signs in to all three services and
+copies new items to Bring! when you tap **Transfer now**. It does **not
+delete anything in Keep or Alexa yet**, and it does not run on its own yet.
 
 | Step | What it does | Status |
 |---|---|---|
 | K1 | Google sign-in inside the app, read the Keep lists | **works on the device** |
-| K2 | Choose the Keep inbox list, preview of the items that would be moved | built, device test pending |
-| A1 | Amazon sign-in inside the app, choose the Alexa list, preview | built, device test pending |
-| B | Bring! sign-in, choose the target list, add a test item | built, device test pending |
-| S | Transfer from Keep and Alexa to Bring!, without deleting in the source | next |
+| K2 | Choose the Keep inbox list, preview of the items that would be moved | **works on the device** (v0.1.0) |
+| A1 | Amazon sign-in inside the app, choose the Alexa list, preview | **works on the device** (v0.1.0) |
+| B | Bring! sign-in, choose the target list, add a test item | sign-in and list **work on the device** (v0.1.0) |
+| S | Transfer from Keep and Alexa to Bring! with "Transfer now", without deleting in the source | built, device test pending |
 | K3 / A3 | Delete in Keep or Alexa, only after Bring! confirmed the item | planned |
 | W | Automatic run every 15 minutes | planned |
 
@@ -98,6 +99,20 @@ completely, deregister "AssistantToBring" in your Amazon account under
    tap **Add**. The app shows how it maps the text, adds it and reads the
    list again to confirm. The item should appear in the Bring! app with its
    icon.
+
+### 4. Transfer
+
+Tap **Transfer now** at the top of the start screen. The app reads Keep and
+Alexa, sends every new item to the Bring! list and then reads the Bring! list
+again to check that the items arrived. The card shows how many items are
+waiting per source and what the last runs did.
+
+- Items stay in Keep and Alexa for now. The app remembers which ones it has
+  already transferred and sends each only once, also when you tap again.
+- An article that is already on the Bring! list is not added a second time.
+- If you edit an item in Keep or Alexa, it counts as new and is sent again.
+- If one source fails (e.g. Alexa sign-in expired), the other is still
+  transferred.
 
 How items are named in Bring!: the app matches the text against Bring!'s
 article catalog in the language of the list. "Sahne" in a German list becomes

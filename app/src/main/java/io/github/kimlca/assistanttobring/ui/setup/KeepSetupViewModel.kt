@@ -57,6 +57,9 @@ class KeepSetupViewModel(application: Application) : AndroidViewModel(applicatio
         run { container.keepSetup.connect(email, token) }
     }
 
+    /** Shows the stored state again, e.g. after a transfer refreshed it. */
+    fun reload() = run { null }
+
     fun refresh() {
         run { container.keepSetup.refresh() }
     }

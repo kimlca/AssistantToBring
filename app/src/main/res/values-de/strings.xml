@@ -124,4 +124,40 @@
     <string name="bring_error_rate_limited">Bring! meldet zu viele Anfragen. Bitte versuche es später erneut.</string>
     <string name="bring_error_http">Bring!-Fehler: HTTP %1$d</string>
     <string name="bring_error_unexpected">Bring! antwortet anders als erwartet (%1$s). Möglicherweise hat sich die inoffizielle Schnittstelle geändert.</string>
+
+    <string name="transfer_title">Übertragung nach Bring!</string>
+    <string name="transfer_waiting_line">%1$s: %2$s</string>
+    <plurals name="transfer_waiting">
+        <item quantity="one">%d neuer Eintrag wartet</item>
+        <item quantity="other">%d neue Einträge warten</item>
+    </plurals>
+    <string name="transfer_no_source">Wähle zuerst eine Posteingangsliste in Google Keep oder Alexa und eine Bring!-Liste.</string>
+    <string name="transfer_now">Jetzt übertragen</string>
+    <string name="transfer_working">Übertrage …</string>
+    <string name="transfer_no_delete">In Keep und Alexa wird noch nichts gelöscht. Die App merkt sich, was sie schon übertragen hat, und schickt jeden Eintrag nur einmal.</string>
+    <string name="transfer_last_run">Letzter Lauf: %1$s</string>
+    <string name="transfer_history_show">Frühere Läufe anzeigen</string>
+    <string name="transfer_history_hide">Frühere Läufe ausblenden</string>
+    <string name="transfer_bring_failed">Nichts an Bring! gesendet: %1$s</string>
+    <string name="transfer_source_failed">%1$s: nicht gelesen, %2$s</string>
+    <string name="transfer_source_skipped">%1$s: nicht eingerichtet</string>
+    <string name="transfer_nothing_new">nichts Neues</string>
+    <plurals name="transfer_sent">
+        <item quantity="one">%d übertragen</item>
+        <item quantity="other">%d übertragen</item>
+    </plurals>
+    <plurals name="transfer_already_on_list">
+        <item quantity="one">%d stand schon auf der Bring!-Liste</item>
+        <item quantity="other">%d standen schon auf der Bring!-Liste</item>
+    </plurals>
+    <plurals name="transfer_unconfirmed">
+        <item quantity="one">%d gesendet, aber nicht auf der Liste gefunden, wird erneut versucht</item>
+        <item quantity="other">%d gesendet, aber nicht auf der Liste gefunden, werden erneut versucht</item>
+    </plurals>
+    <string name="failure_network">keine Verbindung</string>
+    <string name="failure_sign_in">die Anmeldung wird nicht mehr akzeptiert, bitte neu anmelden</string>
+    <string name="failure_rate_limited">zu viele Anfragen, wird später erneut versucht</string>
+    <string name="failure_http">Serverfehler HTTP %1$s</string>
+    <string name="failure_changed">unerwartete Antwort (%1$s), möglicherweise hat sich die inoffizielle Schnittstelle geändert</string>
+    <string name="failure_not_ready">keine Bring!-Liste gewählt</string>
 </resources>
