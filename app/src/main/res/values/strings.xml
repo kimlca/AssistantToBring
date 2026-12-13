@@ -161,4 +161,28 @@
     <string name="failure_http">server error HTTP %1$s</string>
     <string name="failure_changed">unexpected answer (%1$s), the unofficial API may have changed</string>
     <string name="failure_not_ready">no Bring! list chosen</string>
+
+    <!-- Connection alerts -->
+    <string name="connections_title">Connection alerts</string>
+    <string name="connections_intro">Every 6 hours, when the phone is online, the app checks Google Keep, Alexa and Bring! in the background. If a sign-in is no longer accepted, you get a notification at once; other problems only if they are still there at the next check. The notification comes back every day until the connection works again.</string>
+    <string name="connections_notifications_off">Notifications are off, so you would not hear about a problem.</string>
+    <string name="connections_allow">Allow notifications</string>
+    <string name="connections_settings">Open Android settings</string>
+    <string name="connections_check_now">Check now</string>
+    <string name="connections_checking">Checking …</string>
+    <string name="connections_test">Test notification</string>
+    <string name="connections_last_check">Last check: %1$s</string>
+    <string name="connections_no_check">No check yet.</string>
+    <string name="connections_ok">%1$s: working</string>
+    <string name="connections_not_set_up">%1$s: not set up</string>
+    <string name="connections_broken">%1$s: %2$s</string>
+    <string name="connections_broken_since">%1$s: %2$s (since %3$s)</string>
+    <string name="notify_channel_name">Connection problems</string>
+    <string name="notify_channel_description">When a connection to Google Keep, Alexa or Bring! stops working</string>
+    <string name="notify_sign_in_title">%1$s: please sign in again</string>
+    <string name="notify_sign_in_text">The sign-in is no longer accepted. Until you sign in again, nothing is transferred from or to %1$s. Tap to open the app.</string>
+    <string name="notify_broken_title">%1$s: connection not working</string>
+    <string name="notify_broken_text">Not working since %1$s: %2$s. Tap to open the app.</string>
+    <string name="notify_test_title">Test notification</string>
+    <string name="notify_test_text">Notifications work. This is how AssistantToBring tells you about a connection problem.</string>
 </resources>

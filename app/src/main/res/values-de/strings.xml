@@ -160,4 +160,28 @@
     <string name="failure_http">Serverfehler HTTP %1$s</string>
     <string name="failure_changed">unerwartete Antwort (%1$s), möglicherweise hat sich die inoffizielle Schnittstelle geändert</string>
     <string name="failure_not_ready">keine Bring!-Liste gewählt</string>
+
+    <!-- Verbindungsüberwachung -->
+    <string name="connections_title">Verbindungsüberwachung</string>
+    <string name="connections_intro">Alle 6 Stunden prüft die App im Hintergrund Google Keep, Alexa und Bring!, sofern das Handy online ist. Wird eine Anmeldung nicht mehr akzeptiert, kommt sofort eine Benachrichtigung; andere Störungen erst, wenn sie bei der nächsten Prüfung noch bestehen. Die Benachrichtigung kommt täglich wieder, bis die Verbindung wieder funktioniert.</string>
+    <string name="connections_notifications_off">Benachrichtigungen sind aus. Du würdest von einem Problem nichts mitbekommen.</string>
+    <string name="connections_allow">Benachrichtigungen erlauben</string>
+    <string name="connections_settings">Android-Einstellungen öffnen</string>
+    <string name="connections_check_now">Jetzt prüfen</string>
+    <string name="connections_checking">Prüfe …</string>
+    <string name="connections_test">Testbenachrichtigung</string>
+    <string name="connections_last_check">Letzte Prüfung: %1$s</string>
+    <string name="connections_no_check">Noch keine Prüfung.</string>
+    <string name="connections_ok">%1$s: funktioniert</string>
+    <string name="connections_not_set_up">%1$s: nicht eingerichtet</string>
+    <string name="connections_broken">%1$s: %2$s</string>
+    <string name="connections_broken_since">%1$s: %2$s (seit %3$s)</string>
+    <string name="notify_channel_name">Verbindungsprobleme</string>
+    <string name="notify_channel_description">Wenn eine Verbindung zu Google Keep, Alexa oder Bring! nicht mehr funktioniert</string>
+    <string name="notify_sign_in_title">%1$s: bitte neu anmelden</string>
+    <string name="notify_sign_in_text">Die Anmeldung wird nicht mehr akzeptiert. Bis du dich neu anmeldest, wird nichts von oder nach %1$s übertragen. Tippe, um die App zu öffnen.</string>
+    <string name="notify_broken_title">%1$s: Verbindung gestört</string>
+    <string name="notify_broken_text">Gestört seit %1$s: %2$s. Tippe, um die App zu öffnen.</string>
+    <string name="notify_test_title">Testbenachrichtigung</string>
+    <string name="notify_test_text">Benachrichtigungen funktionieren. So meldet AssistantToBring ein Verbindungsproblem.</string>
 </resources>

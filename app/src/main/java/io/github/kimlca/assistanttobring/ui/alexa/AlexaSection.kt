@@ -142,9 +142,9 @@ private fun InboxCard(overview: AlexaInbox.Overview, busy: Boolean, onSelect: (S
 
 @Composable
 private fun listName(list: AlexaInbox.ListSummary): String = list.name.ifEmpty {
-    when (list.type) {
-        AlexaNodes.SHOPPING_LIST -> stringResource(R.string.alexa_shopping_list)
-        AlexaNodes.TO_DO -> stringResource(R.string.alexa_todo_list)
+    when {
+        AlexaNodes.isShopping(list.type) -> stringResource(R.string.alexa_shopping_list)
+        list.type == AlexaNodes.TO_DO -> stringResource(R.string.alexa_todo_list)
         // An unknown built-in type: show it as alexa-remote does (`listName || listType`).
         else -> list.type?.trim()?.ifEmpty { null } ?: stringResource(R.string.inbox_untitled)
     }

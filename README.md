@@ -36,7 +36,8 @@ delete anything in Keep or Alexa yet**, and it does not run on its own yet.
 | K2 | Choose the Keep inbox list, preview of the items that would be moved | **works on the device** (v0.1.0) |
 | A1 | Amazon sign-in inside the app, choose the Alexa list, preview | **works on the device** (v0.1.0) |
 | B | Bring! sign-in, choose the target list, add a test item | sign-in and list **work on the device** (v0.1.0) |
-| S | Transfer from Keep and Alexa to Bring! with "Transfer now", without deleting in the source | built, device test pending |
+| S | Transfer from Keep and Alexa to Bring! with "Transfer now", without deleting in the source | **works on the device** (v0.2.0) |
+| N | Notification when a connection stops working or a sign-in expires, repeated daily | built, device test pending |
 | K3 / A3 | Delete in Keep or Alexa, only after Bring! confirmed the item | planned |
 | W | Automatic run every 15 minutes | planned |
 
@@ -120,6 +121,27 @@ the catalog article "Rahm" (shown as "Sahne", with icon). "2 Liter Milch"
 becomes "Milch" with the specification "2 Liter". A text is only split when
 the rest is clearly a catalog article; anything else goes to Bring! unchanged
 as an own item.
+
+### 5. Connection alerts
+
+Every 6 hours, when the phone is online, the app checks Google Keep, Alexa
+and Bring! in the background. It only reads; nothing is transferred or
+changed. If a connection stops working, you get an Android notification:
+
+- **Sign-in no longer accepted** (e.g. Bring! password changed, Amazon
+  device removed): notification at once, because only you can fix it.
+- **Other problems** (server not reachable, error answer, changed interface):
+  only if the problem is still there at the next check, so a short outage
+  does not bother you.
+- While the problem lasts, the notification comes back **once a day**.
+  Once the connection works again, or you sign in again in the app, it
+  disappears.
+
+On Android 13 and later the app needs your permission for notifications.
+The card **Connection alerts** on the start screen asks for it, shows what
+the last check found, and has **Check now** and **Test notification**.
+Android may delay background checks when the battery is low or the phone has
+not been used for a while.
 
 ## Your data and credentials
 
@@ -212,6 +234,8 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
 | `keep/` | Google sign-in (port of gpsoauth), Keep API `notes/v1/changes` (after gkeepapi), local copy and inbox list |
 | `alexa/` | Amazon sign-in and device registration (after alexa-cookie2), Alexa lists API v2 (after alexa-remote) |
 | `bring/` | Bring! sign-in and token refresh, lists API, article catalog, text → item mapping (after bring-api) |
+| `sync/` | Transfer to Bring! with a journal, so nothing is sent twice or lost |
+| `health/` | Background check of the connections every 6 hours (WorkManager), rules for alerts, system notifications |
 | `ui/` | Compose screens: one section per service, shared WebView sign-in screen |
 
 Plans with protocol details:

@@ -13,6 +13,8 @@ import io.github.kimlca.assistanttobring.alexa.auth.AmazonAuthException
 import io.github.kimlca.assistanttobring.alexa.auth.AmazonDevice
 import io.github.kimlca.assistanttobring.alexa.auth.CookieJar
 import io.github.kimlca.assistanttobring.ui.setup.UiText
+import io.github.kimlca.assistanttobring.health.Health
+import io.github.kimlca.assistanttobring.health.Service
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,19 +61,25 @@ class AlexaViewModel(application: Application) : AndroidViewModel(application) {
     fun onCode(code: String, cookies: CookieJar) {
         val page = _state.value.login ?: return
         _state.update { it.copy(login = null) }
-        run { container.alexaSetup.connect(page.request, code, cookies) }
+        run { container.alexaSetup.connect(page.request, code, cookies).also { working() } }
     }
 
     /** Shows the stored state again, e.g. after a transfer refreshed it. */
     fun reload() = run { null }
 
-    fun refresh() = run { container.alexaSetup.refresh() }
+    fun refresh() = run { container.alexaSetup.refresh().also { working() } }
 
     fun selectList(listId: String?) = run { container.alexaInbox.select(listId) }
 
     fun signOut() = run {
         container.alexaSetup.signOut()
+        working(Health.NotSetUp)
         null
+    }
+
+    /** This connection just worked: clears its alert and notification. Never fails the action. */
+    private fun working(health: Health = Health.Ok) {
+        runCatching { container.connectionCheck.working(Service.ALEXA, health) }
     }
 
     private fun run(block: () -> AlexaInbox.Overview?) {

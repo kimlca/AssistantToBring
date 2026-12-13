@@ -1,0 +1,98 @@
+package io.github.kimlca.assistanttobring.health
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import io.github.kimlca.assistanttobring.MainActivity
+import io.github.kimlca.assistanttobring.R
+import io.github.kimlca.assistanttobring.ui.common.failureText
+import io.github.kimlca.assistanttobring.ui.common.serviceName
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/**
+ * Android system notifications, one per service, so a problem replaces its own
+ * earlier notification. Texts name the service and the kind of problem only.
+ */
+class SystemAlertNotifier(context: Context) : AlertNotifier {
+
+    private val context = context.applicationContext
+    private val manager = NotificationManagerCompat.from(this.context)
+
+    /** True if the app may show notifications (permission granted and not switched off). */
+    fun enabled(): Boolean = manager.areNotificationsEnabled() && permitted()
+
+    override fun show(alert: Alert) {
+        val res = context.resources
+        val name = serviceName(res, alert.service)
+        val (title, text) = if (alert.signIn) {
+            res.getString(R.string.notify_sign_in_title, name) to res.getString(R.string.notify_sign_in_text, name)
+        } else {
+            res.getString(R.string.notify_broken_title, name) to
+                res.getString(R.string.notify_broken_text, TIME.format(alert.since), failureText(res, alert.failure))
+        }
+        post(ID_BASE + alert.service.ordinal, title, text)
+    }
+
+    override fun cancel(service: Service) = manager.cancel(ID_BASE + service.ordinal)
+
+    /** Shows a sample, so the user can see that notifications arrive. */
+    fun showTest() {
+        val res = context.resources
+        post(ID_TEST, res.getString(R.string.notify_test_title), res.getString(R.string.notify_test_text))
+    }
+
+    private fun post(id: Int, title: String, text: String) {
+        ensureChannel()
+        if (!permitted()) return
+        val open = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setCategory(NotificationCompat.CATEGORY_ERROR)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        try {
+            manager.notify(id, notification)
+        } catch (_: SecurityException) {
+            // Permission withdrawn between the check and the call: nothing to show.
+        }
+    }
+
+    private fun permitted(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    private fun ensureChannel() {
+        val res = context.resources
+        val channel = NotificationChannel(CHANNEL, res.getString(R.string.notify_channel_name), NotificationManager.IMPORTANCE_DEFAULT)
+        channel.description = res.getString(R.string.notify_channel_description)
+        // Creating an existing channel only updates its name and description.
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
+
+    private companion object {
+        const val CHANNEL = "connections"
+        const val ID_BASE = 100
+        const val ID_TEST = 99
+        val TIME: DateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+    }
+}
