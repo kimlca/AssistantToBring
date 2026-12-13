@@ -4,8 +4,12 @@ All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
+## [0.4.0]
+
+Fourth test version for the device: check off or delete in Keep and Alexa, automatic transfer, in-app updates and a new layout.
+
 ### Added
-- Check off or delete in Keep and Alexa (K3 / A3): once Bring! has confirmed an item, the app checks it off (default) or deletes it in its source, as chosen on the transfer card. Only items unchanged since they were sent; Keep is read again right before, Alexa refuses an edited item by its version. An article Bring! already has with another note stays open in the source.
+- Check off or delete in Keep and Alexa (K3 / A3): once Bring! has confirmed an item, the app checks it off (default) or deletes it in its source, as chosen in the settings. Only items unchanged since they were sent; Keep is read again right before, Alexa refuses an edited item by its version. An article Bring! already has with another note stays open in the source.
 - Automatic transfer every 15 minutes (W), switched on in the settings; runs in the background while the phone is online.
 - In-app updates: *Settings → Updates* finds new versions on the GitHub releases page (once a day in the background, with a notification), downloads the APK, checks size, SHA-256 and signing key, and hands it to Android's installer. Test versions (prereleases) can be included or not. Works once the repository is public.
 - License: GNU General Public License v3.0 or later; notices of the MIT-licensed projects the protocol code follows are in `THIRD_PARTY_NOTICES.md`. The settings page has an "About" card.
