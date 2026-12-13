@@ -60,8 +60,15 @@ class MainActivity : ComponentActivity() {
                 val transferState by transfer.state.collectAsStateWithLifecycle()
                 val connections: ConnectionsViewModel = viewModel()
                 val connectionsState by connections.state.collectAsStateWithLifecycle()
-                // Back from the permission dialog, the Android settings or a notification.
-                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { connections.reload() }
+                // Back from the permission dialog, the Android settings or a notification,
+                // or after background runs: show what changed meanwhile.
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                    connections.reload()
+                    transfer.reload()
+                    keepSetup.reload()
+                    alexa.reload()
+                    bring.reload()
+                }
                 // Another list chosen or a card refreshed (or signed in): counts and alerts may have changed.
                 LaunchedEffect(state.overview, alexaState.overview, bringState.overview) {
                     transfer.reload()
@@ -105,7 +112,7 @@ class MainActivity : ComponentActivity() {
                         )
                     } else {
                         HomeScreen(
-                            state, keepSetup, alexaState, alexa, bringState, bring, transferState, onTransfer,
+                            state, keepSetup, alexaState, alexa, bringState, bring, transferState, transfer, onTransfer,
                             connectionsState, connections, onCheckNow, modifier = content,
                         )
                     }
@@ -124,6 +131,7 @@ fun HomeScreen(
     bringState: BringUiState,
     bring: BringViewModel,
     transferState: TransferUiState,
+    transfer: TransferViewModel,
     onTransfer: () -> Unit,
     connectionsState: ConnectionsUiState,
     connections: ConnectionsViewModel,
@@ -142,7 +150,7 @@ fun HomeScreen(
             text = stringResource(R.string.home_tagline),
             style = MaterialTheme.typography.bodyLarge,
         )
-        TransferSection(transferState, onTransfer)
+        TransferSection(transferState, onTransfer, transfer::setClearMode, transfer::setAutomatic)
         ConnectionsSection(connectionsState, onCheckNow, connections::sendTest, connections::reload)
         KeepSection(state, keepSetup)
         AlexaSection(alexaState, alexa)

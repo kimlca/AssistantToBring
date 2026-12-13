@@ -30,7 +30,9 @@ sealed class AlexaApiException(message: String, cause: Throwable? = null) : Exce
 /**
  * Alexa shopping lists, API v2 as alexa-remote 8.2
  * (https://github.com/Apollon77/alexa-remote, MIT licence) uses it.
- * Lists and items stay raw JSON. Read-only for now. Calls block.
+ * Lists and items stay raw JSON. The only changes are [complete] and [delete],
+ * both bound to the item's `version`, so Amazon refuses them for an item
+ * edited in the meantime. Calls block.
  */
 class AlexaListsApi(
     private val client: OkHttpClient,
@@ -54,7 +56,36 @@ class AlexaListsApi(
         return array(post(path, body), "itemInfoList")
     }
 
-    private fun post(path: String, body: JsonObject): JsonObject {
+    /**
+     * Checks an item off (`itemStatus` COMPLETE), as alexa-remote's
+     * `updateListItem`, which always sends the name along. Returns the item
+     * from the answer, if it has one.
+     */
+    fun complete(listId: String, itemId: String, version: String, name: String): JsonObject? {
+        val body = buildJsonObject {
+            putJsonArray("itemAttributesToUpdate") {
+                addJsonObject { put("type", "itemName"); put("value", name) }
+                addJsonObject { put("type", "itemStatus"); put("value", "COMPLETE") }
+            }
+            putJsonArray("itemAttributesToRemove") {}
+        }
+        val answer = send("PUT", itemPath(listId, itemId, version), body) ?: return null
+        return (answer["itemInfoList"] as? JsonArray)?.firstNotNullOfOrNull { it as? JsonObject }
+    }
+
+    /** Deletes an item, as alexa-remote's `deleteListItem`. */
+    fun delete(listId: String, itemId: String, version: String) {
+        send("DELETE", itemPath(listId, itemId, version), null)
+    }
+
+    private fun itemPath(listId: String, itemId: String, version: String) =
+        "alexashoppinglists/api/v2/lists/${encodePath(listId)}/items/${encodePath(itemId)}?version=${encodePath(version)}"
+
+    private fun post(path: String, body: JsonObject): JsonObject =
+        send("POST", path, body) ?: throw AlexaApiException.UnexpectedResponse("not a JSON object")
+
+    /** The answer as a JSON object; null if it has none (allowed for PUT and DELETE only). */
+    private fun send(method: String, path: String, body: JsonObject?): JsonObject? {
         repeat(2) { attempt ->
             val session = sessions.session()
             val page = session.amazonPage
@@ -67,7 +98,7 @@ class AlexaListsApi(
                 .header("Origin", "https://alexa.$page")
                 .header("csrf", session.csrf.expose())
                 .header("Cookie", session.cookies.expose())
-                .post(body.toString().toRequestBody(JSON))
+                .method(method, body?.toString()?.toRequestBody(JSON))
                 .build()
             val (code, text) = try {
                 client.newCall(request).execute().use { it.code to it.body.string() }
@@ -82,8 +113,11 @@ class AlexaListsApi(
                 }
                 code == 429 -> throw AlexaApiException.RateLimited()
                 code !in 200..299 -> throw AlexaApiException.Http(code)
-                else -> return runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
-                    ?: throw AlexaApiException.UnexpectedResponse("not a JSON object")
+                else -> {
+                    val json = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+                    if (json == null && method == "POST") throw AlexaApiException.UnexpectedResponse("not a JSON object")
+                    return json
+                }
             }
         }
         throw AlexaApiException.Unauthorized()

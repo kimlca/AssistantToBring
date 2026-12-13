@@ -4,6 +4,13 @@ All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
+### Added
+- Check off or delete in Keep and Alexa (K3 / A3): once Bring! has confirmed an item, the app checks it off (default) or deletes it in its source, as chosen on the transfer card. Only items unchanged since they were sent; Keep is read again right before, Alexa refuses an edited item by its version. An article Bring! already has with another note stays open in the source.
+- Automatic transfer every 15 minutes (W), switched on on the transfer card; runs in the background while the phone is online.
+
+### Changed
+- The Keep and Alexa previews no longer say that nothing is transferred.
+
 ## [0.3.0]
 
 Third test version for the device: notifications when a connection stops working. Nothing is deleted in Keep or Alexa yet.

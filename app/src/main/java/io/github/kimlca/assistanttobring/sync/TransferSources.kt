@@ -25,6 +25,11 @@ class KeepTransferSource(
         return snapshotOf(setup.refresh())
     }
 
+    override fun clear(listId: String, items: List<SourceItem>, mode: ClearMode): Set<String> {
+        if (mode == ClearMode.OFF || items.isEmpty()) return emptySet()
+        return setup.clear(listId, items.associate { it.id to it.text }, delete = mode == ClearMode.DELETE)
+    }
+
     private fun snapshotOf(overview: KeepInbox.Overview): Snapshot? {
         val list = overview.selected ?: return null
         if (overview.fetchedAt == null) return null
@@ -50,12 +55,25 @@ class AlexaTransferSource(
         return snapshotOf(setup.refresh())
     }
 
+    override fun clear(listId: String, items: List<SourceItem>, mode: ClearMode): Set<String> {
+        if (mode == ClearMode.OFF || items.isEmpty()) return emptySet()
+        val expected = items.associateBy { it.id }
+        return setup.clear(
+            listId,
+            expected.keys,
+            unchanged = { item -> expected[item.id]?.let { it == sourceItem(item) } ?: false },
+            delete = mode == ClearMode.DELETE,
+        )
+    }
+
+    private fun sourceItem(item: AlexaInbox.Item) = SourceItem(item.id, item.text.trim(), item.details?.replace(" · ", ", "))
+
     private fun snapshotOf(overview: AlexaInbox.Overview): Snapshot? {
         val list = overview.selected ?: return null
         if (overview.fetchedAt == null) return null
         return Snapshot(
             list.id,
-            overview.open.map { SourceItem(it.id, it.text.trim(), it.details?.replace(" · ", ", ")) },
+            overview.open.map(::sourceItem),
             // More active items than Alexa returned: send what is there, but forget nothing.
             complete = !list.incomplete,
         )

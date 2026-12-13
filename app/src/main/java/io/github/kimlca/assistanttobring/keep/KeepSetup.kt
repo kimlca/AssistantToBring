@@ -10,8 +10,8 @@ import io.github.kimlca.assistanttobring.keep.auth.KeepAuthException
 import io.github.kimlca.assistanttobring.keep.auth.KeepTokenProvider
 
 /**
- * Sets up the Keep login and refreshes the local copy of the lists. Nothing in
- * Keep is changed. Calls block; run them off the main thread.
+ * Sets up the Keep login and refreshes the local copy of the lists. Changes in
+ * Keep only through [clear]. Calls block; run them off the main thread.
  */
 class KeepSetup(
     private val accounts: KeepAccountStore,
@@ -59,6 +59,13 @@ class KeepSetup(
         val account = (accounts.load() as? KeepAccountStore.State.Ready)?.account
             ?: throw IllegalStateException("Not set up")
         return inbox.refresh(apiFactory(KeepTokenProvider(auth, account, accounts)), account.email)
+    }
+
+    /** Checks off or deletes entries in Keep, see [KeepInbox.clear]. */
+    fun clear(listId: String, items: Map<String, String>, delete: Boolean): Set<String> {
+        val account = (accounts.load() as? KeepAccountStore.State.Ready)?.account
+            ?: throw IllegalStateException("Not set up")
+        return inbox.clear(apiFactory(KeepTokenProvider(auth, account, accounts)), account.email, listId, items, delete)
     }
 
     /** Forgets the tokens and the local copy of the lists. */

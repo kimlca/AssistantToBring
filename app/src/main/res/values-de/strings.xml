@@ -43,7 +43,7 @@
         <item quantity="one">%d abgehakter Eintrag bleibt unverändert in Keep.</item>
         <item quantity="other">%d abgehakte Einträge bleiben unverändert in Keep.</item>
     </plurals>
-    <string name="inbox_read_only">Vorschau: Noch wird nichts übertragen und nichts in Keep gelöscht.</string>
+    <string name="inbox_read_only">Diese Einträge gehen bei der nächsten Übertragung nach Bring!, siehe die Karte oben.</string>
 
     <string name="error_token_format">Das Token muss mit oauth2_4/ oder aas_et/ beginnen.</string>
     <string name="error_bad_authentication">Google hat das Token abgelehnt (BadAuthentication). Ein oauth2_4/-Token gilt nur wenige Minuten und nur einmal: bitte ein neues holen. Kommt der Fehler auch mit frischem Token, liegt es vermutlich an der TLS-Verbindung. Dann bitte melden.</string>
@@ -74,7 +74,7 @@
         <item quantity="one">%d erledigter Eintrag bleibt unverändert in Alexa.</item>
         <item quantity="other">%d erledigte Einträge bleiben unverändert in Alexa.</item>
     </plurals>
-    <string name="alexa_read_only">Vorschau: Noch wird nichts übertragen und nichts in Alexa gelöscht.</string>
+    <string name="alexa_read_only">Diese Einträge gehen bei der nächsten Übertragung nach Bring!, siehe die Karte oben.</string>
     <string name="alexa_error_refused">Amazon hat die Anmeldung abgelehnt (%1$s). Bitte neu anmelden.</string>
     <string name="alexa_error_csrf">Anmeldung geklappt, aber die Alexa-Seite hat kein Sicherheits-Token (csrf) geliefert.</string>
     <string name="alexa_error_unexpected">Alexa antwortet anders als erwartet (%1$s). Die inoffizielle API hat sich womöglich geändert.</string>
@@ -134,7 +134,33 @@
     <string name="transfer_no_source">Wähle zuerst eine Posteingangsliste in Google Keep oder Alexa und eine Bring!-Liste.</string>
     <string name="transfer_now">Jetzt übertragen</string>
     <string name="transfer_working">Übertrage …</string>
-    <string name="transfer_no_delete">In Keep und Alexa wird noch nichts gelöscht. Die App merkt sich, was sie schon übertragen hat, und schickt jeden Eintrag nur einmal.</string>
+    <string name="transfer_clear_title">Danach in Keep und Alexa</string>
+    <string name="transfer_clear_check">Abhaken</string>
+    <string name="transfer_clear_check_details">Der Eintrag bleibt als erledigt in der Liste; dort lässt er sich zurückholen.</string>
+    <string name="transfer_clear_delete">Löschen</string>
+    <string name="transfer_clear_delete_details">Der Eintrag verschwindet aus der Liste.</string>
+    <string name="transfer_clear_off">Nichts ändern</string>
+    <string name="transfer_clear_off_details">Einträge bleiben in Keep und Alexa offen.</string>
+    <string name="transfer_clear_rule">Nur Einträge, die Bring! bestätigt hat und die seitdem nicht geändert wurden. Jeder Eintrag geht nur einmal an Bring!.</string>
+    <string name="transfer_automatic">Automatisch alle 15 Minuten</string>
+    <string name="transfer_automatic_details">Läuft im Hintergrund, wenn das Handy online ist. Android kann den Lauf verschieben, z. B. im Energiesparmodus.</string>
+    <string name="transfer_clear_failed">%1$s: nicht abgehakt oder gelöscht, %2$s. Wird erneut versucht.</string>
+    <plurals name="transfer_checked">
+        <item quantity="one">%d abgehakt</item>
+        <item quantity="other">%d abgehakt</item>
+    </plurals>
+    <plurals name="transfer_deleted">
+        <item quantity="one">%d gelöscht</item>
+        <item quantity="other">%d gelöscht</item>
+    </plurals>
+    <plurals name="transfer_not_cleared">
+        <item quantity="one">%d bleibt offen (inzwischen geändert oder abgelehnt), wird erneut versucht</item>
+        <item quantity="other">%d bleiben offen (inzwischen geändert oder abgelehnt), werden erneut versucht</item>
+    </plurals>
+    <plurals name="transfer_kept">
+        <item quantity="one">%d bleibt offen, weil Bring! den Artikel mit anderer Angabe hat</item>
+        <item quantity="other">%d bleiben offen, weil Bring! den Artikel mit anderer Angabe hat</item>
+    </plurals>
     <string name="transfer_last_run">Letzter Lauf: %1$s</string>
     <string name="transfer_history_show">Frühere Läufe anzeigen</string>
     <string name="transfer_history_hide">Frühere Läufe ausblenden</string>

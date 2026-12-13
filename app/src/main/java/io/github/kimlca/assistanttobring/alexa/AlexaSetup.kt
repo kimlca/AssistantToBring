@@ -12,7 +12,7 @@ import io.github.kimlca.assistanttobring.alexa.auth.Pkce
 import java.util.Locale
 
 /**
- * Amazon login and reading of the Alexa lists. Nothing in Alexa is changed.
+ * Amazon login and reading of the Alexa lists. Changes in Alexa only through [clear].
  * Calls block; run them off the main thread.
  */
 class AlexaSetup(
@@ -46,6 +46,13 @@ class AlexaSetup(
         val account = (accounts.load() as? AlexaAccountStore.State.Ready)?.account
             ?: throw IllegalStateException("Not set up")
         return inbox.refresh(apiFactory(AlexaSessionProvider(auth, account, accounts)))
+    }
+
+    /** Checks off or deletes items in Alexa, see [AlexaInbox.clear]. */
+    fun clear(listId: String, ids: Set<String>, unchanged: (AlexaInbox.Item) -> Boolean, delete: Boolean): Set<String> {
+        val account = (accounts.load() as? AlexaAccountStore.State.Ready)?.account
+            ?: throw IllegalStateException("Not set up")
+        return inbox.clear(apiFactory(AlexaSessionProvider(auth, account, accounts)), listId, ids, unchanged, delete)
     }
 
     fun signOut() {

@@ -1,6 +1,7 @@
 package io.github.kimlca.assistanttobring.health
 
 import io.github.kimlca.assistanttobring.sync.Failure
+import io.github.kimlca.assistanttobring.sync.TransferJournal
 import java.time.Clock
 
 /** Shows and removes the system notifications. */
@@ -39,6 +40,17 @@ class ConnectionCheck(
 
     /** The connection worked in the app: remove its alert and notification. */
     fun working(service: Service, health: Health = Health.Ok) = apply(alerts.working(service, health))
+
+    /**
+     * Whatever worked in a transfer run cannot be broken: clear its alert.
+     * Failures are not posted from here (the app shows them; the regular check reports them).
+     */
+    fun afterTransfer(run: TransferJournal.Run) {
+        val read = run.sources.filter { it.failure == null && !it.skipped }
+        read.forEach { result -> Service.of(result.source)?.let { working(it) } }
+        // Bring! is only contacted when at least one source was read.
+        if (read.isNotEmpty() && run.bringFailure == null) working(Service.BRING)
+    }
 
     /** Last check and open alerts, for the app. */
     fun state(): ConnectionAlerts.State = alerts.load()

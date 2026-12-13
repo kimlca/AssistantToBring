@@ -26,9 +26,10 @@ settings).
 
 ## Status
 
-The app is under construction. It signs in to all three services and
-copies new items to Bring! when you tap **Transfer now**. It does **not
-delete anything in Keep or Alexa yet**, and it does not run on its own yet.
+The app is under construction. It signs in to all three services, copies new
+items to Bring! (on **Transfer now**, or every 15 minutes if you turn that
+on) and then checks them off or deletes them in Keep and Alexa. Checking off
+and the automatic run are built but not yet tested on a device.
 
 | Step | What it does | Status |
 |---|---|---|
@@ -37,9 +38,9 @@ delete anything in Keep or Alexa yet**, and it does not run on its own yet.
 | A1 | Amazon sign-in inside the app, choose the Alexa list, preview | **works on the device** (v0.1.0) |
 | B | Bring! sign-in, choose the target list, add a test item | sign-in and list **work on the device** (v0.1.0) |
 | S | Transfer from Keep and Alexa to Bring! with "Transfer now", without deleting in the source | **works on the device** (v0.2.0) |
-| N | Notification when a connection stops working or a sign-in expires, repeated daily | built, device test pending |
-| K3 / A3 | Delete in Keep or Alexa, only after Bring! confirmed the item | planned |
-| W | Automatic run every 15 minutes | planned |
+| N | Notification when a connection stops working or a sign-in expires, repeated daily | built, device test pending (v0.3.0) |
+| K3 / A3 | Check off or delete in Keep or Alexa, only after Bring! confirmed the item | built, device test pending |
+| W | Automatic run every 15 minutes | built, device test pending |
 
 ## Installation
 
@@ -108,9 +109,23 @@ Alexa, sends every new item to the Bring! list and then reads the Bring! list
 again to check that the items arrived. The card shows how many items are
 waiting per source and what the last runs did.
 
-- Items stay in Keep and Alexa for now. The app remembers which ones it has
-  already transferred and sends each only once, also when you tap again.
+- The app remembers which items it has already transferred and sends each
+  only once, also when you tap again.
+- **Afterwards in Keep and Alexa** you choose what happens to an item once
+  Bring! has confirmed it:
+  - **Check off** (default): it stays in the list as done, and you can bring
+    it back there.
+  - **Delete**: it disappears from the list.
+  - **Leave unchanged**: it stays open.
+- Only items that were not changed since they were sent are checked off or
+  deleted. Keep is read again right before; Alexa refuses an edited item by
+  itself (the request carries the item's version).
+- **Automatically every 15 minutes**: a switch on the same card. The run then
+  happens in the background while the phone is online; Android may delay it,
+  e.g. in battery saver mode. It is off until you turn it on.
 - An article that is already on the Bring! list is not added a second time.
+  If Bring! has it with another note (e.g. "1 Liter" against "2 Liter"), the
+  item stays open in Keep or Alexa, so the quantity is not lost.
 - If you edit an item in Keep or Alexa, it counts as new and is sent again.
 - If one source fails (e.g. Alexa sign-in expired), the other is still
   transferred.
@@ -156,15 +171,15 @@ not been used for a while.
 
 ## No item gets lost
 
-Once the transfer is built (step S and later), these rules apply:
-
-- An item is deleted in Keep or Alexa **only after Bring! has confirmed it.**
+- An item is checked off or deleted in Keep or Alexa **only after Bring! has
+  confirmed it.**
 - If Bring! fails, the item stays in the source and is tried again on the
   next run.
-- If the app is interrupted between "added to Bring!" and "deleted in the
-  source", the next run only finishes the deletion. It does not add the item
-  to Bring! a second time.
-- An item that was edited in the meantime is not deleted; it counts as new.
+- If the app is interrupted between "added to Bring!" and "checked off in the
+  source", the next run only finishes that step. It does not add the item to
+  Bring! a second time.
+- An item that was edited in the meantime is not checked off or deleted; it
+  counts as new.
 - If an answer looks unexpected, the app stops and shows the error instead of
   deleting anything. If one service fails, the others keep working.
 

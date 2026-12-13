@@ -28,10 +28,25 @@ class TransferTest {
 
     private class FakeSource(override val name: String, var snapshot: Snapshot?) : TransferSource {
         var failure: Exception? = null
+        var clearFailure: Exception? = null
+        /** Ids the source refuses to clear (e.g. edited meanwhile). */
+        val refuse = mutableSetOf<String>()
+        /** Confirmed, but the next read still shows them open (a source that did not apply it). */
+        var keepOpen = false
+        val cleared = mutableListOf<Pair<ClearMode, List<String>>>()
+
         override fun cached() = snapshot
         override fun fetch(): Snapshot? {
             failure?.let { throw it }
             return snapshot
+        }
+
+        override fun clear(listId: String, items: List<SourceItem>, mode: ClearMode): Set<String> {
+            clearFailure?.let { throw it }
+            val done = items.map { it.id }.filterNot { it in refuse }
+            cleared += mode to done
+            if (!keepOpen) snapshot = snapshot?.let { s -> s.copy(items = s.items.filterNot { it.id in done }) }
+            return done.toSet()
         }
     }
 
@@ -66,6 +81,7 @@ class TransferTest {
     private var bringReady = true
     private val journal by lazy { TransferJournal(File(tmp.root, "journal.json")) }
     private var uuids = 0
+    private var mode = ClearMode.OFF
     private val transfer by lazy {
         Transfer(
             sources = listOf(keep, alexa),
@@ -73,6 +89,7 @@ class TransferTest {
             journal = journal,
             clock = Clock.fixed(Instant.parse("2026-12-13T10:00:00Z"), ZoneOffset.UTC),
             newUuid = { "u${++uuids}" },
+            clearMode = { mode },
         )
     }
 
@@ -200,5 +217,151 @@ class TransferTest {
     fun `failures carry no secrets`() {
         assertEquals(Failure(Failure.Kind.INTERNAL, "IllegalArgumentException"), Failure.of(IllegalArgumentException("token=abc")))
         assertEquals(Failure.Kind.SIGN_IN, Failure.of(BringApiException.Unauthorized()).kind)
+    }
+
+    // --- K3 / A3: checking off or deleting in the source ---
+
+    @Test
+    fun `confirmed items are checked off in the source and then forgotten`() {
+        mode = ClearMode.CHECK
+        val run = transfer.run()
+        assertEquals(listOf(ClearMode.CHECK to listOf("k1", "k2")), keep.cleared)
+        assertEquals(2, run.sources.first { it.source == "keep" }.cleared)
+        assertEquals(ClearMode.CHECK, run.clearMode)
+        assertEquals(Entry.State.CLEARED, entry("keep", "k1")?.state)
+
+        val next = transfer.run()
+        assertNull("gone from the source, so forgotten", entry("keep", "k1"))
+        assertEquals(1, bring.sent.size)
+        assertEquals(0, next.sources.first { it.source == "keep" }.cleared)
+    }
+
+    @Test
+    fun `delete mode is passed to the source`() {
+        mode = ClearMode.DELETE
+        val run = transfer.run()
+        assertEquals(listOf(ClearMode.DELETE to listOf("k1", "k2")), keep.cleared)
+        assertEquals(ClearMode.DELETE, run.clearMode)
+    }
+
+    @Test
+    fun `items transferred while clearing was off are cleared once it is on, without sending again`() {
+        transfer.run()
+        assertTrue(keep.cleared.isEmpty())
+        mode = ClearMode.CHECK
+        val run = transfer.run()
+        assertEquals(1, bring.sent.size)
+        assertEquals(2, run.sources.first { it.source == "keep" }.earlier)
+        assertEquals(listOf(ClearMode.CHECK to listOf("k1", "k2")), keep.cleared)
+    }
+
+    @Test
+    fun `nothing is cleared when Bring fails or does not confirm`() {
+        mode = ClearMode.CHECK
+        bring.failAdd = BringApiException.Http(503)
+        transfer.run()
+        assertTrue(keep.cleared.isEmpty())
+
+        bring.failAdd = null
+        bring.dropOnAdd = true
+        val run = transfer.run()
+        assertEquals(2, run.sources.first { it.source == "keep" }.unconfirmed)
+        assertTrue(keep.cleared.isEmpty())
+        assertEquals(Entry.State.PENDING, entry("keep", "k1")?.state)
+    }
+
+    @Test
+    fun `nothing is cleared when Bring is not ready`() {
+        mode = ClearMode.CHECK
+        transfer.run()
+        keep.cleared.clear()
+        keep.snapshot = Snapshot("K", listOf(SourceItem("k3", "Brot")))
+        bringReady = false
+        transfer.run()
+        assertTrue(keep.cleared.isEmpty())
+    }
+
+    @Test
+    fun `a refused item stays in Bring state and is tried again, never sent twice`() {
+        mode = ClearMode.CHECK
+        keep.refuse += "k2"
+        val run = transfer.run()
+        val result = run.sources.first { it.source == "keep" }
+        assertEquals(1, result.cleared)
+        assertEquals(1, result.notCleared)
+        assertEquals(Entry.State.IN_BRING, entry("keep", "k2")?.state)
+
+        keep.refuse.clear()
+        transfer.run()
+        assertEquals(listOf("k2"), keep.cleared.last().second)
+        assertEquals(1, bring.sent.size)
+    }
+
+    @Test
+    fun `a source that cannot be reached for clearing keeps its items for the next run`() {
+        mode = ClearMode.CHECK
+        keep.clearFailure = IOException("offline")
+        val run = transfer.run()
+        val result = run.sources.first { it.source == "keep" }
+        assertEquals(Failure(Failure.Kind.NETWORK), result.clearFailure)
+        assertEquals(2, result.notCleared)
+        assertEquals(2, result.sent)
+        assertEquals(Entry.State.IN_BRING, entry("keep", "k1")?.state)
+
+        keep.clearFailure = null
+        transfer.run()
+        assertEquals(listOf("k1", "k2"), keep.cleared.single().second)
+        assertEquals(1, bring.sent.size)
+    }
+
+    @Test
+    fun `a cleared item that still shows open is cleared again, not sent again`() {
+        mode = ClearMode.CHECK
+        keep.keepOpen = true
+        transfer.run()
+        transfer.run()
+        assertEquals(2, keep.cleared.size)
+        assertEquals(1, bring.sent.size)
+        assertEquals(mapOf("keep" to 0), transfer.status().waiting)
+    }
+
+    @Test
+    fun `an item edited after sending is sent as new, and only the new text is cleared`() {
+        mode = ClearMode.OFF
+        transfer.run()
+        keep.snapshot = Snapshot("K", listOf(SourceItem("k1", "Milch"), SourceItem("k2", "sahne")))
+        mode = ClearMode.CHECK
+        transfer.run()
+        assertEquals(listOf("Wurst", "Rahm", "Milch"), bring.items.keys.toList())
+        assertEquals(listOf("k1", "k2"), keep.cleared.single().second)
+        assertEquals("Milch", entry("keep", "k1")?.text)
+    }
+
+    @Test
+    fun `an article Bring already has with another note stays in the source`() {
+        mode = ClearMode.CHECK
+        bring.items["Milch"] = "1 Liter" to "x"
+        bring.items["Wurst"] = "" to "y"
+        keep.snapshot = Snapshot("K", listOf(SourceItem("k1", "2 Liter Milch"), SourceItem("k2", "Wurst")))
+        val run = transfer.run()
+        val result = run.sources.first { it.source == "keep" }
+        assertEquals(2, result.alreadyOnList)
+        assertEquals(1, result.keptInSource)
+        assertEquals(listOf("k2"), keep.cleared.single().second)
+        assertEquals("1 Liter", bring.items["Milch"]?.first)
+        assertEquals(false, entry("keep", "k1")?.clearable)
+    }
+
+    @Test
+    fun `the new journal fields survive a restart`() {
+        mode = ClearMode.CHECK
+        keep.refuse += "k2"
+        transfer.run()
+        val reloaded = TransferJournal(File(tmp.root, "journal.json")).load()
+        assertEquals(Entry.State.CLEARED, reloaded.entries[Key("keep", "k1")]?.state)
+        val result = reloaded.runs.first().sources.first { it.source == "keep" }
+        assertEquals(1, result.cleared)
+        assertEquals(1, result.notCleared)
+        assertEquals(ClearMode.CHECK, reloaded.runs.first().clearMode)
     }
 }

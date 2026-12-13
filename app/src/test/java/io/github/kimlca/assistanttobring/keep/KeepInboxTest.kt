@@ -204,4 +204,73 @@ class KeepInboxTest {
         inbox.refresh(api, "me@example.com")
         assertTrue(file.readText().contains("\"futureField\":{\"x\":[1,2]}"))
     }
+
+    // --- K3: checking off or deleting ---
+
+    private fun synced() {
+        page("v1", list("l1", "Einkauf"), item("a", "l1", "Milch", 2, extra = ""","baseVersion":"7","timestamps":{"created":"2026-12-01T00:00:00.000000Z","updated":"2026-12-01T00:00:00.000000Z"}"""), item("b", "l1", "Brot", 1))
+        inbox.refresh(api, "me@example.com")
+        inbox.select("l1")
+        server.takeRequest()
+    }
+
+    private fun sentNodes(): List<kotlinx.serialization.json.JsonObject> {
+        val body = kotlinx.serialization.json.Json.parseToJsonElement(server.takeRequest().body!!.utf8()) as kotlinx.serialization.json.JsonObject
+        return (body["nodes"] as kotlinx.serialization.json.JsonArray).map { it as kotlinx.serialization.json.JsonObject }
+    }
+
+    @Test
+    fun `clear catches up first, checks off unchanged entries and confirms from the answer`() {
+        synced()
+        page("v2", item("b", "l1", "Brot und Butter", 1)) // edited meanwhile
+        page("v3", item("a", "l1", "Milch", 2, checked = true))
+        val done = inbox.clear(api, "me@example.com", "l1", mapOf("a" to "Milch", "b" to "Brot"), delete = false)
+
+        assertEquals(setOf("a"), done)
+        assertTrue("catch-up sends nothing", sentNodes().isEmpty())
+        val sent = sentNodes().single()
+        assertEquals("a", (sent["id"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("true", (sent["checked"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("7", (sent["baseVersion"] as kotlinx.serialization.json.JsonPrimitive).content)
+        val timestamps = sent["timestamps"] as kotlinx.serialization.json.JsonObject
+        assertTrue(timestamps.containsKey("userEdited"))
+        assertEquals("2026-12-01T00:00:00.000000Z", (timestamps["created"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals(listOf("Brot und Butter"), inbox.overview().open.map { it.text })
+    }
+
+    @Test
+    fun `delete sets timestamps deleted`() {
+        synced()
+        page("v2")
+        page("v3", """{"id":"a","kind":"notes#node"}""")
+        val done = inbox.clear(api, "me@example.com", "l1", mapOf("a" to "Milch"), delete = true)
+        assertEquals(setOf("a"), done)
+        sentNodes()
+        val sent = sentNodes().single()
+        assertTrue((sent["timestamps"] as kotlinx.serialization.json.JsonObject).containsKey("deleted"))
+        assertFalse(sent.containsKey("checked") && (sent["checked"] as kotlinx.serialization.json.JsonPrimitive).content == "true")
+    }
+
+    @Test
+    fun `entries already checked, gone or from another list are not sent`() {
+        synced()
+        page("v2", item("a", "l1", "Milch", 2, checked = true))
+        val done = inbox.clear(api, "me@example.com", "l1", mapOf("a" to "Milch", "x" to "Käse"), delete = false)
+        assertTrue(done.isEmpty())
+        assertEquals(1, server.requestCount - 1) // only the catch-up after the first sync
+    }
+
+    @Test
+    fun `an answer without our entry confirms nothing and forces a full read next time`() {
+        synced()
+        page("v2")
+        page("v3")
+        val done = inbox.clear(api, "me@example.com", "l1", mapOf("a" to "Milch"), delete = false)
+        assertTrue(done.isEmpty())
+        sentNodes(); sentNodes()
+        page("v4", list("l1", "Einkauf"), item("b", "l1", "Brot", 1))
+        val overview = inbox.refresh(api, "me@example.com")
+        assertNull(sentTargetVersion())
+        assertEquals("a full read starts empty", listOf("Brot"), overview.open.map { it.text })
+    }
 }

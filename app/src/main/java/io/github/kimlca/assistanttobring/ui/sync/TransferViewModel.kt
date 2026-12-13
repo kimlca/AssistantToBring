@@ -4,10 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.kimlca.assistanttobring.AssistantToBringApp
-import io.github.kimlca.assistanttobring.health.Service
+import io.github.kimlca.assistanttobring.sync.ClearMode
 import io.github.kimlca.assistanttobring.sync.Failure
 import io.github.kimlca.assistanttobring.sync.Transfer
-import io.github.kimlca.assistanttobring.sync.TransferJournal
+import io.github.kimlca.assistanttobring.sync.TransferSettings
+import io.github.kimlca.assistanttobring.sync.TransferWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.withContext
 data class TransferUiState(
     val busy: Boolean = false,
     val status: Transfer.Status? = null,
+    val settings: TransferSettings.Values? = null,
     /** A run that did not even finish (should not happen; class name only). */
     val crash: Failure? = null,
 )
@@ -33,12 +35,15 @@ class TransferViewModel(application: Application) : AndroidViewModel(application
         reload()
     }
 
-    /** Re-reads the counts, e.g. after a source or the Bring! list changed. */
+    /** Re-reads the counts and the last runs, e.g. after a source changed or a background run. */
     fun reload() {
         if (_state.value.busy) return
         viewModelScope.launch {
-            val status = withContext(Dispatchers.IO) { runCatching { container.transfer.status() }.getOrNull() }
-            _state.update { it.copy(status = status) }
+            val (status, settings) = withContext(Dispatchers.IO) {
+                runCatching { container.transfer.status() }.getOrNull() to
+                    runCatching { container.transferSettings.load() }.getOrNull()
+            }
+            _state.update { it.copy(status = status, settings = settings) }
         }
     }
 
@@ -48,7 +53,8 @@ class TransferViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(busy = true, crash = null) }
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { container.transfer.run() }.onSuccess(::clearAlerts)
+                runCatching { container.transfer.run() }
+                    .onSuccess { run -> runCatching { container.connectionCheck.afterTransfer(run) } }
             }
             val status = withContext(Dispatchers.IO) { runCatching { container.transfer.status() }.getOrNull() }
             _state.update {
@@ -58,11 +64,17 @@ class TransferViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Whatever worked in this run cannot be broken: clear its alert. Failures are not posted (the card shows them). */
-    private fun clearAlerts(run: TransferJournal.Run) = runCatching {
-        val read = run.sources.filter { it.failure == null && !it.skipped }
-        read.forEach { result -> Service.of(result.source)?.let { container.connectionCheck.working(it) } }
-        // Bring! is only contacted when at least one source was read.
-        if (read.isNotEmpty() && run.bringFailure == null) container.connectionCheck.working(Service.BRING)
+    fun setClearMode(mode: ClearMode) = updateSettings { it.copy(clearMode = mode) }
+
+    fun setAutomatic(enabled: Boolean) {
+        updateSettings { it.copy(automatic = enabled) }
+        TransferWorker.schedule(getApplication(), enabled)
+    }
+
+    private fun updateSettings(change: (TransferSettings.Values) -> TransferSettings.Values) {
+        viewModelScope.launch {
+            val settings = withContext(Dispatchers.IO) { runCatching { container.transferSettings.update(change) }.getOrNull() }
+            if (settings != null) _state.update { it.copy(settings = settings) }
+        }
     }
 }

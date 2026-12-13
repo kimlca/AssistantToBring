@@ -52,8 +52,8 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
 | **B** | Bring!: sign-in (password not stored), choose target list, test item with catalog matching | sign-in, 10 lists, target list and de-DE catalog (366 articles) **work on the device** with v0.1.0; test item not yet tried |
 | **S** | Transfer with a journal for both sources, button "Transfer now", no deletion | **passed on the device** with v0.2.0 (2026-12-13): Keep "Wurst" and "Wasser" transferred, second run "nothing new" |
 | **N** | Connection alerts: background check every 6 h (WorkManager), Android notification on a broken connection, repeated daily (user request 2026-12-13) | built, JVM tests green (172), in prerelease 0.3.0, **device test pending** |
-| K3 / A3 | Delete in Keep or Alexa after Bring! confirmed | **next** |
-| W | Automatic run every 15 minutes (WorkManager; can share the scheduling of N) | open |
+| **K3 / A3** | Check off (default) or delete in Keep or Alexa after Bring! confirmed; choice on the transfer card | built after 0.3.0 (user: more important than N), JVM tests green (192), **device test pending** |
+| **W** | Automatic transfer every 15 minutes (WorkManager unique periodic work `transfer`), switch on the transfer card, off by default | built after 0.3.0, **device test pending** |
 
 The release-signed, R8-minified APK v0.1.0 runs on the device: Google sign-in through `WebLoginScreen` and the Keep preview (K1 again, K2) work. The user reported "works so far" without details on how Gemini phrases items; ask when the sync (S) needs it.
 
@@ -75,7 +75,7 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
 | `bring/auth/` | `BringAuthClient` (login, refresh), `BringAccountStore` (account IDs, refresh + access token; never the password), `BringTokenProvider` |
 | `bring/api/` | `BringApi` (lists, list items, add, user settings, user) |
 | `bring/` | `BringCatalog` + `BringLocales` (article dictionaries), `BringItemMapper` (text → catalog key + spec), `BringTarget` (`bring_state.json`), `BringSetup` |
-| `sync/` | `Transfer` (one run: read sources → journal PENDING → send → read back → IN_BRING), `TransferJournal` (`transfer_journal.json`: entries + last 20 runs), `Failure` (error kinds, never secrets), `KeepTransferSource`/`AlexaTransferSource`, `BringDestination` (in `BringSetup`) |
+| `sync/` | `Transfer` (one run: read sources → journal PENDING → send → read back → IN_BRING → clear in source → CLEARED), `TransferJournal` (`transfer_journal.json`: entries + last 20 runs), `TransferSettings` (`transfer_settings.json`: `ClearMode` OFF/CHECK/DELETE, default CHECK; `automatic`, default off), `TransferWorker` (W), `Failure` (error kinds, never secrets), `KeepTransferSource`/`AlexaTransferSource`, `BringDestination` (in `BringSetup`) |
 | `health/` | `ConnectionAlerts` (rules + `connection_alerts.json`: open alerts, last check), `ConnectionCheck` (checks all three, maps errors with `Failure.of`), `SystemAlertNotifier` (channel `connections`, one notification per service), `ConnectionCheckWorker` (unique periodic work `connection-check`, 6 h, needs network, scheduled in `AssistantToBringApp.onCreate`) |
 | `ui/` | `common/WebLoginScreen` (WebView with host allowlist, external links open in the browser), `setup/` (Keep), `alexa/`, `bring/`, `sync/` (transfer card, first on the start screen), `theme/` |
 | root | `AssistantToBringApp` (holds `AppContainer`), `AppContainer` (wiring, one OkHttp client with a 60 s call timeout), `MainActivity` |
@@ -163,7 +163,7 @@ No target list is preselected on purpose, so a test item cannot land on the main
   - minSdk 29, compileSdk 37.2, targetSdk 37, JDK 17+ (CI uses 21).
 - Libraries: OkHttp 5.5.1 (MockWebServer in tests), kotlinx-serialization-json 1.13.0 (`JsonElement` only, no plugin), coroutines 1.11.0, lifecycle 2.11.1, WorkManager 2.12.0.
 - The configuration cache is **off**: the Compose compiler plugin breaks `produceReleaseComposeMapping`.
-- Commands: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` (160 JVM tests, lint clean as of the transfer commit).
+- Commands: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` (192 JVM tests, lint clean as of the K3/A3/W commit).
 - In the cloud container:
   - **No emulator** (no KVM).
   - **Maven Central may answer HTTP 429.** Workaround outside the repo, as the file `~/.gradle/init.d/central-mirror.gradle.kts`:
@@ -210,7 +210,14 @@ No target list is preselected on purpose, so a test item cannot land on the main
 - The same article from both sources in one run is sent once; both entries share the uuid.
 - An entry is forgotten when its item left a completely read source (checked off, deleted, other list chosen). An edited text or spec, or another Bring! list, makes the item new.
 - A failing source is recorded per source; the other still runs. A Bring! failure leaves everything `PENDING`.
-- `Transfer.run()` is `@Synchronized`; WorkManager (W) must still use unique work.
+- `Transfer.run()` is `@Synchronized`; `TransferWorker` is unique periodic work (`transfer`, 15 min, needs network), scheduled from the switch and on app start if on.
+
+### Checking off / deleting in the source (K3 / A3)
+
+- Step 6 of a run, only if Bring! was reached: every journal entry `IN_BRING` (or `CLEARED` but still open) whose item is in this run's fresh read with the same list, text and spec, and whose Bring! list is the current one, goes to `TransferSource.clear`. Confirmed ids become `CLEARED`; the entry is forgotten once a complete read no longer has the item open. Refused or unreachable: stays `IN_BRING`, retried next run, never sent again.
+- Already on the Bring! list with another non-empty spec: `clearable = false`, the item stays open in the source (counted "kept").
+- Keep (`KeepInbox.clear`): incremental sync first, then for unchanged open entries send the raw node back (as gkeepapi): CHECK = `checked: true` + `timestamps.updated`/`userEdited`; DELETE = `timestamps.deleted`; `baseVersion` and all other fields kept. Confirmed only if Keep's answer echoes the node as checked/gone. No echo or `forceFullResync`: confirm nothing, store version null → next refresh is a full read starting empty.
+- Alexa (`AlexaInbox.clear`, as alexa-remote 8.2): CHECK = `PUT …/lists/{id}/items/{itemId}?version=` with `itemAttributesToUpdate` itemName + itemStatus COMPLETE; DELETE = `DELETE …?version=`. A 4xx for one item (edited, gone) skips it; other errors stop after storing what was confirmed. The local copy is updated, no re-read.
 
 ### Connection alerts (N)
 
@@ -220,9 +227,7 @@ No target list is preselected on purpose, so a test item cannot land on the main
 - Notification texts name the service, the time and the failure kind only. `Failure.detail` is never a secret (class name or field name).
 - `POST_NOTIFICATIONS` is requested from the card "Connection alerts"; it also has "Check now" (runs the background check, notifications included) and "Test notification" for the device test.
 
-## Next step: delete in the source (K3 / A3)
+## Next step: device test of K3 / A3 and W
 
-- Delete only entries in state `IN_BRING`, and only if the source item still has the journaled text (Keep) or `version` (Alexa: `DELETE …/items/{id}?version=`); a mismatch means it was edited: do not delete.
-- Keep: send the raw node back with `timestamps.deleted` (see the Keep plan). After a confirmed delete, drop the journal entry.
-- Test on the device with a separate test list first, as the plans say.
-- Still open on the device: the connection alerts (N) and the Bring! test item.
+- Needs a prerelease (0.4.0) with the user's OK. Test checking off with a separate Keep test list first, as the plans say, then the real lists, then the 15-minute switch.
+- Still open on the device: the connection alerts (N, in v0.3.0) and the Bring! test item.

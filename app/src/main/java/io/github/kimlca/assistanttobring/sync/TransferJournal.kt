@@ -44,6 +44,11 @@ class TransferJournal(private val file: File) {
         val bringListUuid: String,
         val state: State,
         val updatedAt: Instant,
+        /**
+         * False if Bring! already had the article with another specification:
+         * then the item stays in the source, so its quantity or note is not lost.
+         */
+        val clearable: Boolean = true,
     ) {
         val key get() = Key(source, itemId)
 
@@ -51,8 +56,11 @@ class TransferJournal(private val file: File) {
             /** uuid chosen and stored; not yet confirmed by Bring!. */
             PENDING,
 
-            /** Bring! has the item on the target list. Only these may be deleted in the source later. */
+            /** Bring! has the item on the target list. Only these may be checked off or deleted in the source. */
             IN_BRING,
+
+            /** In Bring!, and the source confirmed it as checked off or deleted. Forgotten once it is no longer open there. */
+            CLEARED,
         }
     }
 
@@ -62,6 +70,8 @@ class TransferJournal(private val file: File) {
         val sources: List<SourceResult>,
         /** Set if nothing could be sent to Bring!. */
         val bringFailure: Failure?,
+        /** What was done in the sources, null if nothing (off, or Bring! not reached). */
+        val clearMode: ClearMode? = null,
     )
 
     data class SourceResult(
@@ -77,6 +87,14 @@ class TransferJournal(private val file: File) {
         /** Not set up or no list chosen: skipped. */
         val skipped: Boolean = false,
         val failure: Failure? = null,
+        /** Checked off or deleted in the source, confirmed. */
+        val cleared: Int = 0,
+        /** In Bring!, but not (yet) checked off or deleted: changed meanwhile or the source refused; tried again. */
+        val notCleared: Int = 0,
+        /** In Bring! with another specification: left in the source on purpose. */
+        val keptInSource: Int = 0,
+        /** The source could not be reached for checking off or deleting. */
+        val clearFailure: Failure? = null,
     )
 
     data class State(val entries: Map<Key, Entry> = emptyMap(), val runs: List<Run> = emptyList())
@@ -113,6 +131,7 @@ class TransferJournal(private val file: File) {
                     put("bringListUuid", e.bringListUuid)
                     put("state", e.state.name)
                     put("updatedAt", e.updatedAt.toEpochMilli())
+                    put("clearable", e.clearable)
                 })
             }
         })
@@ -121,6 +140,7 @@ class TransferJournal(private val file: File) {
                 add(buildJsonObject {
                     put("at", run.at.toEpochMilli())
                     put("bringFailure", run.bringFailure?.let(::encodeFailure) ?: JsonNull)
+                    put("clearMode", run.clearMode?.name)
                     put("sources", buildJsonArray {
                         run.sources.forEach { r ->
                             add(buildJsonObject {
@@ -131,6 +151,10 @@ class TransferJournal(private val file: File) {
                                 put("unconfirmed", r.unconfirmed)
                                 put("skipped", r.skipped)
                                 put("failure", r.failure?.let(::encodeFailure) ?: JsonNull)
+                                put("cleared", r.cleared)
+                                put("notCleared", r.notCleared)
+                                put("keptInSource", r.keptInSource)
+                                put("clearFailure", r.clearFailure?.let(::encodeFailure) ?: JsonNull)
                             })
                         }
                     })
@@ -159,12 +183,15 @@ class TransferJournal(private val file: File) {
                 bringListUuid = o.str("bringListUuid"),
                 state = Entry.State.valueOf(o.str("state")),
                 updatedAt = Instant.ofEpochMilli((o["updatedAt"] as JsonPrimitive).long),
+                // Absent in journals written before checking off existed.
+                clearable = (o["clearable"] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull() ?: true,
             )
         }.associateBy { it.key }
         val runs = (json["runs"] as JsonArray).map { it as JsonObject }.map { o ->
             Run(
                 at = Instant.ofEpochMilli((o["at"] as JsonPrimitive).long),
                 bringFailure = decodeFailure(o["bringFailure"]),
+                clearMode = (o["clearMode"] as? JsonPrimitive)?.contentOrNull?.let { runCatching { ClearMode.valueOf(it) }.getOrNull() },
                 sources = (o["sources"] as JsonArray).map { it as JsonObject }.map { r ->
                     SourceResult(
                         source = r.str("source"),
@@ -174,6 +201,10 @@ class TransferJournal(private val file: File) {
                         unconfirmed = (r["unconfirmed"] as JsonPrimitive).int,
                         skipped = (r["skipped"] as JsonPrimitive).content.toBoolean(),
                         failure = decodeFailure(r["failure"]),
+                        cleared = r.int("cleared"),
+                        notCleared = r.int("notCleared"),
+                        keptInSource = r.int("keptInSource"),
+                        clearFailure = decodeFailure(r["clearFailure"]),
                     )
                 },
             )
@@ -188,6 +219,9 @@ class TransferJournal(private val file: File) {
     }
 
     private fun JsonObject.str(key: String) = (this[key] as JsonPrimitive).content
+
+    /** 0 if absent (written by an earlier version). */
+    private fun JsonObject.int(key: String) = (this[key] as? JsonPrimitive)?.intOrNull ?: 0
 
     private companion object {
         const val FORMAT = 1

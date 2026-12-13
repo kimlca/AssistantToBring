@@ -44,7 +44,7 @@
         <item quantity="one">%d checked item stays unchanged in Keep.</item>
         <item quantity="other">%d checked items stay unchanged in Keep.</item>
     </plurals>
-    <string name="inbox_read_only">Preview: nothing is moved yet and nothing is deleted in Keep.</string>
+    <string name="inbox_read_only">These items go to Bring! with the next transfer, see the card at the top.</string>
 
     <string name="error_token_format">The token must start with oauth2_4/ or aas_et/.</string>
     <string name="error_bad_authentication">Google rejected the token (BadAuthentication). An oauth2_4/ token is valid for a few minutes and only once: please get a new one. If the error persists with a fresh token, the TLS connection is probably the cause. Please report it then.</string>
@@ -75,7 +75,7 @@
         <item quantity="one">%d completed item stays unchanged in Alexa.</item>
         <item quantity="other">%d completed items stay unchanged in Alexa.</item>
     </plurals>
-    <string name="alexa_read_only">Preview: nothing is moved yet and nothing is deleted in Alexa.</string>
+    <string name="alexa_read_only">These items go to Bring! with the next transfer, see the card at the top.</string>
     <string name="alexa_error_refused">Amazon refused the sign-in (%1$s). Please sign in again.</string>
     <string name="alexa_error_csrf">Sign-in worked, but the Alexa page did not provide a security token (csrf).</string>
     <string name="alexa_error_unexpected">Alexa responds differently than expected (%1$s). The unofficial API may have changed.</string>
@@ -135,7 +135,33 @@
     <string name="transfer_no_source">Choose an inbox list in Google Keep or Alexa and a Bring! list first.</string>
     <string name="transfer_now">Transfer now</string>
     <string name="transfer_working">Transferring …</string>
-    <string name="transfer_no_delete">Nothing is deleted in Keep or Alexa yet. The app remembers what it has already transferred and sends each item only once.</string>
+    <string name="transfer_clear_title">Afterwards in Keep and Alexa</string>
+    <string name="transfer_clear_check">Check off</string>
+    <string name="transfer_clear_check_details">The item stays in the list as done; you can bring it back there.</string>
+    <string name="transfer_clear_delete">Delete</string>
+    <string name="transfer_clear_delete_details">The item disappears from the list.</string>
+    <string name="transfer_clear_off">Leave unchanged</string>
+    <string name="transfer_clear_off_details">Items stay open in Keep and Alexa.</string>
+    <string name="transfer_clear_rule">Only items that Bring! has confirmed and that were not changed since. Each item goes to Bring! only once.</string>
+    <string name="transfer_automatic">Automatically every 15 minutes</string>
+    <string name="transfer_automatic_details">Runs in the background when the phone is online. Android may delay it, e.g. in battery saver mode.</string>
+    <string name="transfer_clear_failed">%1$s: not checked off or deleted, %2$s. Will be tried again.</string>
+    <plurals name="transfer_checked">
+        <item quantity="one">%d checked off</item>
+        <item quantity="other">%d checked off</item>
+    </plurals>
+    <plurals name="transfer_deleted">
+        <item quantity="one">%d deleted</item>
+        <item quantity="other">%d deleted</item>
+    </plurals>
+    <plurals name="transfer_not_cleared">
+        <item quantity="one">%d left open (changed meanwhile or refused), will be tried again</item>
+        <item quantity="other">%d left open (changed meanwhile or refused), will be tried again</item>
+    </plurals>
+    <plurals name="transfer_kept">
+        <item quantity="one">%d left open because Bring! has the article with another note</item>
+        <item quantity="other">%d left open because Bring! has the article with another note</item>
+    </plurals>
     <string name="transfer_last_run">Last run: %1$s</string>
     <string name="transfer_history_show">Show earlier runs</string>
     <string name="transfer_history_hide">Hide earlier runs</string>
