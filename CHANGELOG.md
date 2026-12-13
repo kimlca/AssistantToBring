@@ -4,6 +4,9 @@ All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
+### Added
+- Background settings (as in GalaxyTimerSync): *Settings → Background* shows whether the battery use is unrestricted and whether Android may pause the app when unused, with buttons that open the matching Android settings, and a hint for Samsung's "Never sleeping apps" list. The overview shows a notice while either is not set.
+
 ## [0.4.0]
 
 Fourth test version for the device: check off or delete in Keep and Alexa, automatic transfer, in-app updates and a new layout.

@@ -274,4 +274,18 @@
     <string name="about_license">Free software under the GNU General Public License, version 3 or later. Not affiliated with Google, Amazon or Bring! Labs.</string>
     <string name="about_source">Source code on GitHub</string>
     <string name="about_notices">Third-party notices</string>
+    <!-- Background -->
+    <string name="background_title">Background</string>
+    <string name="background_intro">So that the automatic transfer, the connection check and the update check keep running when you have not opened the app for days.</string>
+    <string name="background_battery">Battery: unrestricted</string>
+    <string name="background_battery_ok">Unrestricted: Android does not stop the background runs to save battery.</string>
+    <string name="background_battery_restricted">Restricted: to save battery, Android may delay or stop the background runs, e.g. after days without use.</string>
+    <string name="background_battery_allow">Allow</string>
+    <string name="background_samsung">On Samsung phones also recommended: Settings → Battery → Background usage limits → “Never sleeping apps” → add AssistantToBring. The app cannot check this list itself.</string>
+    <string name="background_app_info">Open app info</string>
+    <string name="background_pause">Do not pause when unused</string>
+    <string name="background_pause_ok">Off: Android does not pause the app when you do not open it for a long time.</string>
+    <string name="background_pause_on">On: after months without opening the app, Android may pause it and stop all background runs. Turn off the switch for pausing unused apps.</string>
+    <string name="background_pause_open">Open setting</string>
+    <string name="overview_background_restricted">Battery saving can stop the automatic runs.</string>
 </resources>

@@ -193,6 +193,21 @@ changed.
 13 and later), shows what the last check found, and has **Check now** and
 **Test notification**.
 
+### Background
+
+Android saves battery by delaying or stopping apps that run in the
+background. *Settings → Background* shows two settings and opens the matching
+Android page for each:
+
+- **Battery: unrestricted** (*Allow*): Android does not stop the automatic
+  transfer and the checks to save battery.
+- **Do not pause when unused**: Android does not pause the app after months
+  without opening it.
+
+On Samsung phones also add the app under *Settings → Battery → Background
+usage limits → Never sleeping apps*. The overview shows a notice while the
+battery is restricted.
+
 ## Your data and credentials
 
 - Everything stays on the phone. The app talks only to Google, Amazon and

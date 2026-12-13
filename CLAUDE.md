@@ -39,6 +39,8 @@ Bring! sign-in and target list (B), transfer (S, v0.2.0).
 Built, device test pending: connection alerts (N, v0.3.0), check off / delete
 in the source (K3/A3), automatic run every 15 min (W), in-app update (U),
 three-tab layout, Bring! test item. These are in v0.4.0.
+After v0.4.0: background settings (`health/BackgroundHealth`, as in
+GalaxyTimerSync: battery unrestricted, not paused when unused).
 
 ## Architecture
 
