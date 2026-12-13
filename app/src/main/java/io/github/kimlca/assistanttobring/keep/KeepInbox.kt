@@ -10,7 +10,8 @@ import java.time.Instant
 /**
  * The local copy of the Keep lists, kept current with incremental syncs, and
  * the views the app needs: all lists to choose from, and the entries of the
- * chosen inbox list. Read-only towards Keep. Calls block; never run two at once.
+ * chosen inbox list. The only change it makes in Keep is [clear]. Calls block;
+ * never run two at once.
  */
 class KeepInbox(
     private val store: KeepStateStore,
@@ -50,7 +51,8 @@ class KeepInbox(
     fun refresh(api: KeepApi, accountEmail: String): Overview {
         val old = store.load()
         val sameAccount = old.accountEmail == accountEmail
-        val nodes = if (sameAccount) old.nodes.toMutableMap() else mutableMapOf()
+        // Without a version Keep sends everything that exists: start empty, so nothing stale survives.
+        val nodes = if (sameAccount && old.version != null) old.nodes.toMutableMap() else mutableMapOf()
         var version = if (sameAccount) old.version else null
         var resynced = false
 
@@ -79,6 +81,56 @@ class KeepInbox(
             }
         }
         throw KeepApiException.UnexpectedResponse("more than $MAX_PAGES pages")
+    }
+
+    /**
+     * Checks off (or, with [delete], deletes) entries of list [listId]. [items]
+     * maps entry id to the trimmed text it had when it was sent to Bring!.
+     *
+     * Catches up with Keep first, so an edit made a moment ago is seen; an entry
+     * that is gone, checked, moved or has another text is left alone. The rest
+     * is sent back whole (as gkeepapi does), with `checked` or
+     * `timestamps.deleted` set. Returns the ids Keep's answer shows as done.
+     */
+    @Synchronized
+    fun clear(api: KeepApi, accountEmail: String, listId: String, items: Map<String, String>, delete: Boolean): Set<String> {
+        refresh(api, accountEmail)
+        val state = store.load()
+        val now = KeepApi.formatTimestamp(clock.instant())
+        val changed = items.mapNotNull { (id, text) ->
+            val node = state.nodes[id] ?: return@mapNotNull null
+            val unchanged = KeepNodes.type(node) == KeepNodes.TYPE_LIST_ITEM && KeepNodes.parentId(node) == listId &&
+                !KeepNodes.isGone(node) && !KeepNodes.isChecked(node) && KeepNodes.text(node).trim() == text
+            if (unchanged) KeepNodes.cleared(node, now, delete) else null
+        }
+        if (changed.isEmpty()) return emptySet()
+
+        val nodes = state.nodes.toMutableMap()
+        var version = state.version
+        val echoed = mutableSetOf<String>()
+        var send = changed
+        for (pageNo in 1..MAX_PAGES) {
+            val page = api.changes(version, send)
+            send = emptyList()
+            if (page.forceFullResync) {
+                // The write may or may not have arrived: confirm nothing, read everything next time.
+                store.save(state.copy(version = null))
+                return emptySet()
+            }
+            merge(nodes, page.nodes)
+            page.nodes.mapNotNullTo(echoed, KeepNodes::id)
+            version = page.toVersion
+            if (!page.truncated) break
+            if (pageNo == MAX_PAGES) throw KeepApiException.UnexpectedResponse("more than $MAX_PAGES pages")
+        }
+        val sent = changed.mapNotNull(KeepNodes::id)
+        // If Keep did not answer with our entries, the local copy cannot tell: read everything next time.
+        val complete = sent.all { it in echoed }
+        store.save(state.copy(nodes = nodes, version = if (complete) version else null, fetchedAt = clock.instant()))
+        return sent.filter { id ->
+            val node = nodes[id]
+            id in echoed && (node == null || KeepNodes.isGone(node) || KeepNodes.isChecked(node))
+        }.toSet()
     }
 
     @Synchronized

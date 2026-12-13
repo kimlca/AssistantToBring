@@ -7,7 +7,7 @@ import kotlinx.serialization.json.contentOrNull
 import java.time.Instant
 import java.time.format.DateTimeParseException
 
-/** Read-only view of the node fields the app needs. */
+/** View of the node fields the app needs, and the one change it makes. */
 object KeepNodes {
     const val TYPE_LIST = "LIST"
     const val TYPE_LIST_ITEM = "LIST_ITEM"
@@ -31,6 +31,25 @@ object KeepNodes {
     fun isGone(node: JsonObject): Boolean {
         val timestamps = node["timestamps"] as? JsonObject ?: return false
         return isSet(timestamps.string("trashed")) || isSet(timestamps.string("deleted"))
+    }
+
+    /**
+     * [node] as it is sent back to check it off (as gkeepapi's `checked = True`:
+     * `checked`, `timestamps.updated` and `userEdited`) or delete it (as
+     * gkeepapi's `delete()`: `timestamps.deleted`). [now] in Keep's format.
+     * Every other field is kept, `baseVersion` included.
+     */
+    fun cleared(node: JsonObject, now: String, delete: Boolean): JsonObject {
+        val timestamps = (node["timestamps"] as? JsonObject).orEmpty()
+        val stamp = JsonPrimitive(now)
+        return if (delete) {
+            JsonObject(node + ("timestamps" to JsonObject(timestamps + ("deleted" to stamp))))
+        } else {
+            JsonObject(
+                node + ("checked" to JsonPrimitive(true)) +
+                    ("timestamps" to JsonObject(timestamps + ("updated" to stamp) + ("userEdited" to stamp))),
+            )
+        }
     }
 
     /** Lists that are neither in the trash nor deleted, archived ones included. */

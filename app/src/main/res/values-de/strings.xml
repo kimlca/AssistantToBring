@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_tagline">Überträgt neue Einträge aus Google Keep (Gemini) und der Alexa-Einkaufsliste nach Bring!.</string>
 
     <string name="keep_title">Google Keep</string>
     <string name="keep_email">Google-E-Mail-Adresse</string>
@@ -43,7 +42,7 @@
         <item quantity="one">%d abgehakter Eintrag bleibt unverändert in Keep.</item>
         <item quantity="other">%d abgehakte Einträge bleiben unverändert in Keep.</item>
     </plurals>
-    <string name="inbox_read_only">Vorschau: Noch wird nichts übertragen und nichts in Keep gelöscht.</string>
+    <string name="inbox_read_only">Diese Einträge gehen bei der nächsten Übertragung nach Bring!, siehe die Karte oben.</string>
 
     <string name="error_token_format">Das Token muss mit oauth2_4/ oder aas_et/ beginnen.</string>
     <string name="error_bad_authentication">Google hat das Token abgelehnt (BadAuthentication). Ein oauth2_4/-Token gilt nur wenige Minuten und nur einmal: bitte ein neues holen. Kommt der Fehler auch mit frischem Token, liegt es vermutlich an der TLS-Verbindung. Dann bitte melden.</string>
@@ -74,7 +73,7 @@
         <item quantity="one">%d erledigter Eintrag bleibt unverändert in Alexa.</item>
         <item quantity="other">%d erledigte Einträge bleiben unverändert in Alexa.</item>
     </plurals>
-    <string name="alexa_read_only">Vorschau: Noch wird nichts übertragen und nichts in Alexa gelöscht.</string>
+    <string name="alexa_read_only">Diese Einträge gehen bei der nächsten Übertragung nach Bring!, siehe die Karte oben.</string>
     <string name="alexa_error_refused">Amazon hat die Anmeldung abgelehnt (%1$s). Bitte neu anmelden.</string>
     <string name="alexa_error_csrf">Anmeldung geklappt, aber die Alexa-Seite hat kein Sicherheits-Token (csrf) geliefert.</string>
     <string name="alexa_error_unexpected">Alexa antwortet anders als erwartet (%1$s). Die inoffizielle API hat sich womöglich geändert.</string>
@@ -134,7 +133,33 @@
     <string name="transfer_no_source">Wähle zuerst eine Posteingangsliste in Google Keep oder Alexa und eine Bring!-Liste.</string>
     <string name="transfer_now">Jetzt übertragen</string>
     <string name="transfer_working">Übertrage …</string>
-    <string name="transfer_no_delete">In Keep und Alexa wird noch nichts gelöscht. Die App merkt sich, was sie schon übertragen hat, und schickt jeden Eintrag nur einmal.</string>
+    <string name="transfer_clear_title">Danach in Keep und Alexa</string>
+    <string name="transfer_clear_check">Abhaken</string>
+    <string name="transfer_clear_check_details">Der Eintrag bleibt als erledigt in der Liste; dort lässt er sich zurückholen.</string>
+    <string name="transfer_clear_delete">Löschen</string>
+    <string name="transfer_clear_delete_details">Der Eintrag verschwindet aus der Liste.</string>
+    <string name="transfer_clear_off">Nichts ändern</string>
+    <string name="transfer_clear_off_details">Einträge bleiben in Keep und Alexa offen.</string>
+    <string name="transfer_clear_rule">Nur Einträge, die Bring! bestätigt hat und die seitdem nicht geändert wurden. Jeder Eintrag geht nur einmal an Bring!.</string>
+    <string name="transfer_automatic">Automatisch alle 15 Minuten</string>
+    <string name="transfer_automatic_details">Läuft im Hintergrund, wenn das Handy online ist. Android kann den Lauf verschieben, z. B. im Energiesparmodus.</string>
+    <string name="transfer_clear_failed">%1$s: nicht abgehakt oder gelöscht, %2$s. Wird erneut versucht.</string>
+    <plurals name="transfer_checked">
+        <item quantity="one">%d abgehakt</item>
+        <item quantity="other">%d abgehakt</item>
+    </plurals>
+    <plurals name="transfer_deleted">
+        <item quantity="one">%d gelöscht</item>
+        <item quantity="other">%d gelöscht</item>
+    </plurals>
+    <plurals name="transfer_not_cleared">
+        <item quantity="one">%d bleibt offen (inzwischen geändert oder abgelehnt), wird erneut versucht</item>
+        <item quantity="other">%d bleiben offen (inzwischen geändert oder abgelehnt), werden erneut versucht</item>
+    </plurals>
+    <plurals name="transfer_kept">
+        <item quantity="one">%d bleibt offen, weil Bring! den Artikel mit anderer Angabe hat</item>
+        <item quantity="other">%d bleiben offen, weil Bring! den Artikel mit anderer Angabe hat</item>
+    </plurals>
     <string name="transfer_last_run">Letzter Lauf: %1$s</string>
     <string name="transfer_history_show">Frühere Läufe anzeigen</string>
     <string name="transfer_history_hide">Frühere Läufe ausblenden</string>
@@ -184,4 +209,68 @@
     <string name="notify_broken_text">Gestört seit %1$s: %2$s. Tippe, um die App zu öffnen.</string>
     <string name="notify_test_title">Testbenachrichtigung</string>
     <string name="notify_test_text">Benachrichtigungen funktionieren. So meldet AssistantToBring ein Verbindungsproblem.</string>
+    <!-- Navigation and overview -->
+    <string name="tab_overview">Übersicht</string>
+    <string name="tab_connections">Verbindungen</string>
+    <string name="tab_settings">Einstellungen</string>
+    <string name="overview_connections">Verbindungen</string>
+    <string name="overview_update">Version %1$s ist verfügbar.</string>
+    <string name="overview_update_action">Anzeigen</string>
+    <string name="overview_notifications_off">Benachrichtigungen sind aus: Du erfährst nichts von gestörten Verbindungen.</string>
+    <string name="overview_open_settings">Einstellungen</string>
+    <string name="status_loading">Wird geladen …</string>
+    <string name="status_not_set_up">Nicht eingerichtet. Zum Verbinden tippen.</string>
+    <string name="status_sign_in_again">Erneut anmelden</string>
+    <string name="status_choose_list">Angemeldet. Liste auswählen.</string>
+    <string name="status_list_missing">Die gewählte Liste gibt es nicht mehr. Bitte eine andere wählen.</string>
+    <plurals name="status_source">
+        <item quantity="one">„%1$s“: %2$d neuer Eintrag</item>
+        <item quantity="other">„%1$s“: %2$d neue Einträge</item>
+    </plurals>
+    <string name="status_target">Zielliste „%1$s“</string>
+    <string name="transfer_target">In die Bring!-Liste „%1$s“</string>
+    <string name="transfer_summary_check">Danach in der Quelle abgehakt</string>
+    <string name="transfer_summary_delete">Danach in der Quelle gelöscht</string>
+    <string name="transfer_summary_off">Quelle bleibt unverändert</string>
+    <string name="transfer_summary_auto_on">automatisch alle 15 Min.</string>
+    <string name="transfer_summary_auto_off">nur auf Tippen</string>
+    <string name="transfer_options_title">Übertragung</string>
+
+    <!-- Updates -->
+    <string name="updates_title">Updates</string>
+    <string name="updates_installed">Installiert: Version %1$s</string>
+    <string name="updates_available">Version %1$s ist verfügbar</string>
+    <string name="updates_install">Herunterladen und installieren</string>
+    <string name="updates_install_details">Die App lädt die APK aus dem GitHub-Release, prüft Prüfsumme und Signaturschlüssel und übergibt sie an Android. Anmeldungen und Einstellungen bleiben erhalten.</string>
+    <string name="updates_downloading">Wird heruntergeladen …</string>
+    <string name="updates_permission">Android muss dieser App zuerst erlauben, Updates zu installieren. „Dieser Quelle vertrauen“ einschalten, zurückkommen und erneut „Herunterladen und installieren“ tippen.</string>
+    <string name="updates_permission_button">Android-Einstellungen öffnen</string>
+    <string name="updates_up_to_date">Du hast die neueste Version.</string>
+    <string name="updates_installed_ok">Update installiert.</string>
+    <string name="updates_cancelled">Installation abgebrochen.</string>
+    <string name="updates_install_failed">Android hat das Update nicht installiert (Status %1$d).</string>
+    <string name="updates_check">Nach Updates suchen</string>
+    <string name="updates_checking">Wird geprüft …</string>
+    <string name="updates_last_check">Zuletzt geprüft: %1$s. Die App prüft außerdem einmal täglich und meldet eine neue Version.</string>
+    <string name="updates_never_checked">Noch nicht geprüft. Die App prüft einmal täglich und meldet eine neue Version.</string>
+    <string name="updates_prereleases">Testversionen einbeziehen</string>
+    <string name="updates_prereleases_details">Vorabversionen wie die Builds für die Gerätetests.</string>
+    <string name="updates_releases_page">Alle Versionen auf GitHub</string>
+    <string name="updates_error_not_found">Keine Releases gefunden. Das Repository ist vielleicht (noch) nicht öffentlich.</string>
+    <string name="updates_error_network">GitHub nicht erreichbar. Bitte die Internetverbindung prüfen.</string>
+    <string name="updates_error_rate_limited">GitHub begrenzt die Zahl der Abfragen. In einer Stunde erneut versuchen.</string>
+    <string name="updates_error_mismatch">Der Download hat die Prüfung nicht bestanden (Prüfsumme, Version oder Signaturschlüssel). Es wurde nichts installiert.</string>
+    <string name="updates_error_other">Prüfung fehlgeschlagen: %1$s</string>
+    <string name="notify_update_channel_name">Updates</string>
+    <string name="notify_update_channel_description">Eine neue Version der App ist verfügbar.</string>
+    <string name="notify_update_title">Version %1$s ist verfügbar</string>
+    <string name="notify_update_text">Tippen, um die Neuerungen zu sehen und sie zu installieren.</string>
+
+    <!-- About -->
+    <string name="about_title">Über die App</string>
+    <string name="about_version">AssistantToBring %1$s</string>
+    <string name="about_text">Überträgt neue Einträge aus Google Keep und Alexa nach Bring!. Alles läuft auf diesem Handy: kein Server, keine Analyse.</string>
+    <string name="about_license">Freie Software unter der GNU General Public License, Version 3 oder neuer. Keine Verbindung zu Google, Amazon oder Bring! Labs.</string>
+    <string name="about_source">Quellcode auf GitHub</string>
+    <string name="about_notices">Hinweise zu Fremdcode</string>
 </resources>

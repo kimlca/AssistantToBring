@@ -2,14 +2,19 @@ package io.github.kimlca.assistanttobring.ui.sync
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,17 +29,35 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.kimlca.assistanttobring.R
+import io.github.kimlca.assistanttobring.sync.ClearMode
 import io.github.kimlca.assistanttobring.sync.TransferJournal
+import io.github.kimlca.assistanttobring.sync.TransferSettings
+import io.github.kimlca.assistanttobring.ui.common.ChoiceRow
 import io.github.kimlca.assistanttobring.ui.common.failureText
 import io.github.kimlca.assistanttobring.ui.setup.formatTime
 
-/** "Transfer now", what is waiting, and the last runs. */
+/**
+ * The main card: where items go, what is waiting, "Transfer now", whether the
+ * automatic run is on, and the last runs. The options live in the settings.
+ */
 @Composable
-fun TransferSection(state: TransferUiState, onTransfer: () -> Unit, modifier: Modifier = Modifier) {
+fun TransferSection(
+    state: TransferUiState,
+    /** Name of the Bring! target list, null if none is chosen. */
+    targetList: String?,
+    onTransfer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var history by rememberSaveable { mutableStateOf(false) }
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.titleLarge)
+            if (targetList != null) {
+                Text(stringResource(R.string.transfer_target, targetList), style = MaterialTheme.typography.bodyMedium)
+            }
             val status = state.status
             if (status != null && status.waiting.isNotEmpty()) {
                 status.waiting.forEach { (source, count) ->
@@ -46,7 +69,9 @@ fun TransferSection(state: TransferUiState, onTransfer: () -> Unit, modifier: Mo
             } else if (status != null) {
                 Text(stringResource(R.string.transfer_no_source), style = MaterialTheme.typography.bodyMedium)
             }
-            Button(onClick = onTransfer, enabled = !state.busy) { Text(stringResource(R.string.transfer_now)) }
+            Button(onClick = onTransfer, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.transfer_now))
+            }
             if (state.busy) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -54,11 +79,19 @@ fun TransferSection(state: TransferUiState, onTransfer: () -> Unit, modifier: Mo
                 }
             }
             state.crash?.let { Text(failureText(it), color = MaterialTheme.colorScheme.error) }
-            Text(
-                stringResource(R.string.transfer_no_delete),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            state.settings?.let { settings ->
+                val mode = when (settings.clearMode) {
+                    ClearMode.CHECK -> R.string.transfer_summary_check
+                    ClearMode.DELETE -> R.string.transfer_summary_delete
+                    ClearMode.OFF -> R.string.transfer_summary_off
+                }
+                val automatic = if (settings.automatic) R.string.transfer_summary_auto_on else R.string.transfer_summary_auto_off
+                Text(
+                    stringResource(mode) + " · " + stringResource(automatic),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
             val runs = status?.runs.orEmpty()
             runs.firstOrNull()?.let { last ->
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -80,6 +113,61 @@ fun TransferSection(state: TransferUiState, onTransfer: () -> Unit, modifier: Mo
     }
 }
 
+/** What happens in the sources, and the automatic run: on the settings page. */
+@Composable
+fun TransferOptions(
+    settings: TransferSettings.Values,
+    onClearMode: (ClearMode) -> Unit,
+    onAutomatic: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.transfer_options_title), style = MaterialTheme.typography.titleLarge)
+            TransferOptionsContent(settings, enabled = true, onClearMode, onAutomatic)
+        }
+    }
+}
+
+@Composable
+private fun TransferOptionsContent(
+    settings: TransferSettings.Values,
+    enabled: Boolean,
+    onClearMode: (ClearMode) -> Unit,
+    onAutomatic: (Boolean) -> Unit,
+) {
+    Text(stringResource(R.string.transfer_clear_title), style = MaterialTheme.typography.titleSmall)
+    listOf(
+        Triple(ClearMode.CHECK, R.string.transfer_clear_check, R.string.transfer_clear_check_details),
+        Triple(ClearMode.DELETE, R.string.transfer_clear_delete, R.string.transfer_clear_delete_details),
+        Triple(ClearMode.OFF, R.string.transfer_clear_off, R.string.transfer_clear_off_details),
+    ).forEach { (mode, title, details) ->
+        ChoiceRow(stringResource(title), stringResource(details), settings.clearMode == mode, enabled) { onClearMode(mode) }
+    }
+    Text(
+        stringResource(R.string.transfer_clear_rule),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = settings.automatic, role = Role.Switch, onValueChange = onAutomatic),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.transfer_automatic), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(R.string.transfer_automatic_details),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = settings.automatic, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
+    }
+}
+
 @Composable
 private fun RunDetails(run: TransferJournal.Run) {
     run.bringFailure?.let {
@@ -95,12 +183,25 @@ private fun RunDetails(run: TransferJournal.Run) {
                     if (result.sent > 0) add(pluralStringResource(R.plurals.transfer_sent, result.sent, result.sent))
                     if (result.alreadyOnList > 0) add(pluralStringResource(R.plurals.transfer_already_on_list, result.alreadyOnList, result.alreadyOnList))
                     if (result.unconfirmed > 0) add(pluralStringResource(R.plurals.transfer_unconfirmed, result.unconfirmed, result.unconfirmed))
+                    if (result.cleared > 0) {
+                        val plural = if (run.clearMode == ClearMode.DELETE) R.plurals.transfer_deleted else R.plurals.transfer_checked
+                        add(pluralStringResource(plural, result.cleared, result.cleared))
+                    }
+                    if (result.notCleared > 0) add(pluralStringResource(R.plurals.transfer_not_cleared, result.notCleared, result.notCleared))
+                    if (result.keptInSource > 0) add(pluralStringResource(R.plurals.transfer_kept, result.keptInSource, result.keptInSource))
                     if (isEmpty()) add(stringResource(R.string.transfer_nothing_new))
                 }
                 "$name: " + parts.joinToString(", ") to (result.unconfirmed > 0)
             }
         }
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (error) MaterialTheme.colorScheme.error else LocalContentColor.current)
+        result.clearFailure?.let {
+            Text(
+                stringResource(R.string.transfer_clear_failed, name, failureText(it)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }
 

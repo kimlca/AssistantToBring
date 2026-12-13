@@ -23,6 +23,9 @@ import io.github.kimlca.assistanttobring.sync.AlexaTransferSource
 import io.github.kimlca.assistanttobring.sync.KeepTransferSource
 import io.github.kimlca.assistanttobring.sync.Transfer
 import io.github.kimlca.assistanttobring.sync.TransferJournal
+import io.github.kimlca.assistanttobring.sync.TransferSettings
+import io.github.kimlca.assistanttobring.update.UpdateClient
+import io.github.kimlca.assistanttobring.update.UpdateManager
 import io.github.kimlca.assistanttobring.keep.KeepInbox
 import io.github.kimlca.assistanttobring.keep.KeepSetup
 import io.github.kimlca.assistanttobring.keep.KeepStateStore
@@ -80,6 +83,8 @@ class AppContainer(context: Context) {
         apiFactory = { account, tokens -> BringApi(httpClient, account, tokens) },
     )
 
+    val transferSettings = TransferSettings(File(context.applicationContext.noBackupFilesDir, "transfer_settings.json"))
+
     val transfer = Transfer(
         sources = listOf(
             KeepTransferSource(keepAccounts, keepSetup, keepInbox),
@@ -87,6 +92,7 @@ class AppContainer(context: Context) {
         ),
         destination = bringSetup::destination,
         journal = TransferJournal(File(context.applicationContext.noBackupFilesDir, "transfer_journal.json")),
+        clearMode = { transferSettings.load().clearMode },
     )
 
     val notifier = SystemAlertNotifier(context)
@@ -118,6 +124,14 @@ class AppContainer(context: Context) {
         ),
         alerts = ConnectionAlerts(File(context.applicationContext.noBackupFilesDir, "connection_alerts.json")),
         notifier = notifier,
+    )
+
+    /** In-app updates from the GitHub releases. */
+    val updates = UpdateManager(
+        context = context,
+        client = UpdateClient(httpClient),
+        stateFile = File(context.applicationContext.noBackupFilesDir, "update_state.json"),
+        notify = { version -> notifier.showUpdate(version.toString()) },
     )
 
     private companion object {

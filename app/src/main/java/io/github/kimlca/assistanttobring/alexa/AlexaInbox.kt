@@ -43,6 +43,10 @@ object AlexaNodes {
 
     fun itemId(item: JsonObject) = item.str("itemId")
     fun itemName(item: JsonObject) = item.str("itemName").orEmpty()
+
+    /** Needed to change or delete the item; Amazon refuses an outdated one. */
+    fun version(item: JsonObject) = item.str("version")
+    fun itemStatus(item: JsonObject) = item.str("itemStatus")
     fun isActive(item: JsonObject) = item.str("itemStatus") == "ACTIVE"
     fun isComplete(item: JsonObject) = item.str("itemStatus") == "COMPLETE"
 
@@ -62,7 +66,8 @@ object AlexaNodes {
 /**
  * Local copy of the Alexa lists (raw JSON) and the chosen inbox list, as
  * [io.github.kimlca.assistanttobring.keep.KeepInbox] does for Keep. Alexa has no
- * change feed, so each refresh reads the lists afresh. Read-only.
+ * change feed, so each refresh reads the lists afresh. The only change it makes
+ * in Alexa is [clear].
  */
 class AlexaInbox(
     private val file: File,
@@ -114,6 +119,51 @@ class AlexaInbox(
         val state = load().copy(fetchedAt = clock.instant(), lists = lists, items = items)
         save(state)
         return overviewOf(state)
+    }
+
+    /**
+     * Checks off (or, with [delete], deletes) the items [ids] of list [listId]
+     * that are still active and [unchanged] in the local copy, each with the
+     * version read last. Amazon refuses an item edited since (an HTTP 4xx):
+     * it is left alone. Returns the ids Amazon confirmed; other errors are thrown
+     * after the confirmed ones have been stored.
+     */
+    @Synchronized
+    fun clear(api: AlexaListsApi, listId: String, ids: Set<String>, unchanged: (Item) -> Boolean, delete: Boolean): Set<String> {
+        var state = load()
+        val done = mutableSetOf<String>()
+        try {
+            for (raw in state.items[listId].orEmpty()) {
+                val id = AlexaNodes.itemId(raw) ?: continue
+                if (id !in ids || !isCandidate(raw)) continue
+                if (!unchanged(Item(id, AlexaNodes.itemName(raw), AlexaNodes.details(raw)))) continue
+                val version = AlexaNodes.version(raw) ?: continue
+                val updated: JsonObject? = try {
+                    if (delete) {
+                        api.delete(listId, id, version)
+                        null
+                    } else {
+                        val answer = api.complete(listId, id, version, AlexaNodes.itemName(raw))
+                        val item = answer?.takeIf { AlexaNodes.itemId(it) == id }
+                        // An answer that still shows the item as not completed is no confirmation.
+                        if (item != null && AlexaNodes.itemStatus(item) != null && !AlexaNodes.isComplete(item)) continue
+                        item ?: JsonObject(raw + ("itemStatus" to JsonPrimitive("COMPLETE")))
+                    }
+                } catch (e: AlexaApiException.Http) {
+                    if (e.code in 400..499) continue // edited or gone meanwhile
+                    throw e
+                }
+                done += id
+                state = state.copy(
+                    items = state.items + (
+                        listId to state.items[listId].orEmpty().mapNotNull { if (AlexaNodes.itemId(it) == id) updated else it }
+                        ),
+                )
+            }
+        } finally {
+            if (done.isNotEmpty()) save(state)
+        }
+        return done
     }
 
     @Synchronized

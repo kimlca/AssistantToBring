@@ -54,6 +54,18 @@ data class Failure(val kind: Kind, val detail: String? = null) {
 /** One item in a source's inbox list. */
 data class SourceItem(val id: String, val text: String, val spec: String? = null)
 
+/** What happens in Keep or Alexa once Bring! has confirmed an item. */
+enum class ClearMode {
+    /** Leave it as it is. */
+    OFF,
+
+    /** Check it off (Keep: checked, Alexa: completed). Can be undone in the source. */
+    CHECK,
+
+    /** Delete it. */
+    DELETE,
+}
+
 /** The open items of a source's chosen list. [complete]: the source returned all of them. */
 data class Snapshot(val listId: String, val items: List<SourceItem>, val complete: Boolean = true)
 
@@ -67,6 +79,13 @@ interface TransferSource {
 
     /** Reads the source afresh. Null if not set up or no list chosen; throws if the source fails. */
     fun fetch(): Snapshot?
+
+    /**
+     * Checks off or deletes [items] of list [listId], as read in this run. An
+     * item that changed in the meantime is left alone. Returns the ids the
+     * source confirmed as done; throws if the source cannot be reached.
+     */
+    fun clear(listId: String, items: List<SourceItem>, mode: ClearMode): Set<String>
 }
 
 /**
@@ -79,6 +98,9 @@ interface TransferSource {
  * 3. store every item to send as PENDING with a fresh (or its earlier) uuid
  * 4. send them to Bring!
  * 5. read the Bring! list again; what is on it becomes IN_BRING
+ * 6. check off or delete IN_BRING items in their source ([clearMode]), only if
+ *    they are unchanged since they were sent; confirmed ones become CLEARED and
+ *    are forgotten once a later read no longer finds them open
  */
 class Transfer(
     private val sources: List<TransferSource>,
@@ -86,6 +108,7 @@ class Transfer(
     private val journal: TransferJournal,
     private val clock: Clock = Clock.systemUTC(),
     private val newUuid: () -> String = { UUID.randomUUID().toString() },
+    private val clearMode: () -> ClearMode = { ClearMode.OFF },
 ) {
 
     data class Status(
@@ -101,7 +124,7 @@ class Transfer(
             val snapshot = runCatching { source.cached() }.getOrNull() ?: return@mapNotNull null
             source.name to snapshot.items.count { item ->
                 val entry = state.entries[Key(source.name, item.id)]
-                entry == null || entry.state != Entry.State.IN_BRING || !entry.matches(snapshot.listId, item)
+                entry == null || !entry.transferred || !entry.matches(snapshot.listId, item)
             }
         }.toMap()
         return Status(state.runs, waiting)
@@ -131,8 +154,8 @@ class Transfer(
         }.toMutableMap()
         state = state.copy(entries = entries)
 
-        fun finish(bringFailure: Failure?, counts: Map<String, SourceResult> = emptyMap()): Run {
-            val run = Run(now, sources.map { counts[it.name] ?: results.getValue(it.name) }, bringFailure)
+        fun finish(bringFailure: Failure?, counts: Map<String, SourceResult> = emptyMap(), cleared: ClearMode? = null): Run {
+            val run = Run(now, sources.map { counts[it.name] ?: results.getValue(it.name) }, bringFailure, cleared)
             journal.save(state.copy(entries = entries, runs = listOf(run) + state.runs))
             return run
         }
@@ -154,6 +177,7 @@ class Transfer(
         }
         val beforeUuids = before.mapNotNull(BringNodes::itemUuid).toSet()
         val beforeIds = before.map(BringNodes::itemId).toSet()
+        val beforeSpecs = before.associate { BringNodes.itemId(it) to BringNodes.spec(it) }
 
         val counts = results.toMutableMap()
         fun count(source: String, change: (SourceResult) -> SourceResult) {
@@ -167,7 +191,7 @@ class Transfer(
                 val key = Key(source, item.id)
                 val old = entries[key]
                 val same = old != null && old.matches(snapshot.listId, item) && old.bringListUuid == target.listUuid
-                if (same && old!!.state == Entry.State.IN_BRING) {
+                if (same && old!!.transferred) {
                     count(source) { it.copy(earlier = it.earlier + 1) }
                     continue
                 }
@@ -192,7 +216,11 @@ class Transfer(
                         count(source) { it.copy(sent = it.sent + 1) }
                     }
                     entry.bringItemId in beforeIds -> {
-                        entries[key] = entry.copy(state = Entry.State.IN_BRING)
+                        // Bring! has the article with another specification: never overwrite it there,
+                        // and keep the item in the source so its quantity or note is not lost.
+                        val bringSpec = beforeSpecs[entry.bringItemId].orEmpty()
+                        val clearable = entry.bringSpec.isEmpty() || entry.bringSpec.equals(bringSpec, ignoreCase = true)
+                        entries[key] = entry.copy(state = Entry.State.IN_BRING, clearable = clearable)
                         count(source) { it.copy(alreadyOnList = it.alreadyOnList + 1) }
                     }
                     else -> {
@@ -204,34 +232,69 @@ class Transfer(
                 }
             }
         }
-        if (toSend.isEmpty()) return finish(null, counts)
-
-        // Stored before sending: the crash-safety of the whole transfer rests on this.
-        journal.save(state.copy(entries = entries))
-        try {
-            toSend.values.chunked(BATCH).forEach(target::add)
-        } catch (e: Exception) {
-            return finish(Failure.of(e), counts)
-        }
-        val after = try {
-            target.purchase()
-        } catch (e: Exception) {
-            awaiting.forEach { key -> count(key.source) { it.copy(unconfirmed = it.unconfirmed + 1) } }
-            return finish(Failure.of(e), counts)
-        }
-        val afterUuids = after.mapNotNull(BringNodes::itemUuid).toSet()
-        val afterIds = after.map(BringNodes::itemId).toSet()
-        for (key in awaiting) {
-            val entry = entries.getValue(key)
-            if (entry.bringUuid in afterUuids || entry.bringItemId in afterIds) {
-                entries[key] = entry.copy(state = Entry.State.IN_BRING)
-                count(key.source) { it.copy(sent = it.sent + 1) }
-            } else {
-                count(key.source) { it.copy(unconfirmed = it.unconfirmed + 1) }
+        if (toSend.isNotEmpty()) {
+            // Stored before sending: the crash-safety of the whole transfer rests on this.
+            journal.save(state.copy(entries = entries))
+            try {
+                toSend.values.chunked(BATCH).forEach(target::add)
+            } catch (e: Exception) {
+                return finish(Failure.of(e), counts)
+            }
+            val after = try {
+                target.purchase()
+            } catch (e: Exception) {
+                awaiting.forEach { key -> count(key.source) { it.copy(unconfirmed = it.unconfirmed + 1) } }
+                return finish(Failure.of(e), counts)
+            }
+            val afterUuids = after.mapNotNull(BringNodes::itemUuid).toSet()
+            val afterIds = after.map(BringNodes::itemId).toSet()
+            for (key in awaiting) {
+                val entry = entries.getValue(key)
+                if (entry.bringUuid in afterUuids || entry.bringItemId in afterIds) {
+                    entries[key] = entry.copy(state = Entry.State.IN_BRING)
+                    count(key.source) { it.copy(sent = it.sent + 1) }
+                } else {
+                    count(key.source) { it.copy(unconfirmed = it.unconfirmed + 1) }
+                }
             }
         }
-        return finish(null, counts)
+
+        val mode = clearMode()
+        if (mode == ClearMode.OFF) return finish(null, counts)
+        // What Bring! confirmed is stored before anything changes in a source.
+        journal.save(state.copy(entries = entries))
+        for ((name, snapshot) in snapshots) {
+            val source = sources.first { it.name == name }
+            val confirmed = snapshot.items.mapNotNull { item ->
+                val entry = entries[Key(name, item.id)] ?: return@mapNotNull null
+                val ready = entry.transferred && entry.matches(snapshot.listId, item) && entry.bringListUuid == target.listUuid
+                if (ready) item to entry else null
+            }
+            val kept = confirmed.count { (_, entry) -> !entry.clearable }
+            if (kept > 0) count(name) { it.copy(keptInSource = it.keptInSource + kept) }
+            val candidates = confirmed.filter { (_, entry) -> entry.clearable }.map { it.first }
+            if (candidates.isEmpty()) continue
+            val done = try {
+                source.clear(snapshot.listId, candidates, mode)
+            } catch (e: Exception) {
+                count(name) { it.copy(notCleared = it.notCleared + candidates.size, clearFailure = Failure.of(e)) }
+                continue
+            }
+            for (item in candidates) {
+                val key = Key(name, item.id)
+                if (item.id in done) {
+                    entries[key] = entries.getValue(key).copy(state = Entry.State.CLEARED, updatedAt = now)
+                    count(name) { it.copy(cleared = it.cleared + 1) }
+                } else {
+                    count(name) { it.copy(notCleared = it.notCleared + 1) }
+                }
+            }
+        }
+        return finish(null, counts, mode)
     }
+
+    /** In Bring! (and maybe already done in the source): never sent again. */
+    private val Entry.transferred get() = state == Entry.State.IN_BRING || state == Entry.State.CLEARED
 
     private fun Entry.matches(listId: String, item: SourceItem) =
         this.listId == listId && text == item.text && spec == item.spec.orEmpty()

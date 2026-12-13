@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.kimlca.assistanttobring.R
 import io.github.kimlca.assistanttobring.keep.KeepInbox
 import io.github.kimlca.assistanttobring.keep.auth.KeepAccountStore
+import io.github.kimlca.assistanttobring.ui.common.listName
 import io.github.kimlca.assistanttobring.ui.common.ChoiceRow
 import java.time.Instant
 import java.time.ZoneId
@@ -169,8 +171,7 @@ private fun InboxPreview(overview: KeepInbox.Overview) {
 }
 
 @Composable
-private fun listTitle(list: KeepInbox.ListSummary): String =
-    list.title.ifEmpty { stringResource(R.string.inbox_untitled) }
+private fun listTitle(list: KeepInbox.ListSummary): String = listName(LocalResources.current, list)
 
 internal fun formatTime(instant: Instant): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(instant)
