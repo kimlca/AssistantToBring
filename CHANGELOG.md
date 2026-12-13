@@ -4,6 +4,10 @@ All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
+## [0.1.0]
+
+First test version for the device. Nothing is moved or deleted yet: the app signs in to Google Keep, Amazon Alexa and Bring!, shows previews and can add a test item to Bring!.
+
 ### Added
 - Connect Google Keep: sign-in entirely inside the app (K1), local copy of the lists and preview of the inbox list (K2).
 - Connect Amazon Alexa: sign-in inside the app, read the shopping list (A1).

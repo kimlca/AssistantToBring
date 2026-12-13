@@ -177,7 +177,7 @@ No target list is preselected on purpose, so a test item cannot land on the main
 
 ## Release and signing
 
-- Version: `bring.versionCode` / `bring.versionName` in `gradle.properties`. Currently 1 / 0.1.0, never released.
+- Version: `bring.versionCode` / `bring.versionName` in `gradle.properties`. Currently 2 / 0.1.0; v0.1.0 requested as a prerelease on 2026-12-13 for the device tests K2, A1 and B.
 - `verify.yml` runs on every push without secrets: tests, lint, unsigned release build.
 - `release.yml` triggers on a push to `main` that changes `.release-request.json`:
   - It tests, builds, signs, checks with `apksigner`, and publishes `AssistantToBring-x.y.z.apk` as release `vx.y.z`.
