@@ -45,6 +45,9 @@ class BringViewModel(application: Application) : AndroidViewModel(application) {
         run { container.bringSetup.signIn(email, secret) }
     }
 
+    /** Shows the stored state again, e.g. after a transfer refreshed it. */
+    fun reload() = run { null }
+
     fun refresh() = run { container.bringSetup.refresh() }
 
     fun selectList(listUuid: String) = run { container.bringSetup.select(listUuid) }

@@ -50,8 +50,8 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
 | **A1** | Alexa: Amazon sign-in inside the app, choose list, preview | **passed on the device** with v0.1.0 (2 lists, 31 completed items read); list name of the built-in list not recognised, see Alexa section |
 | Rename | AssistantToBring, signed releases, English/German UI | done |
 | **B** | Bring!: sign-in (password not stored), choose target list, test item with catalog matching | sign-in, 10 lists, target list and de-DE catalog (366 articles) **work on the device** with v0.1.0; test item not yet tried |
-| S | Sync with a journal for both sources, no deletion yet | **next** |
-| K3 / A3 | Delete in Keep or Alexa after Bring! confirmed | open |
+| **S** | Transfer with a journal for both sources, button "Transfer now", no deletion | built, JVM tests green (160), **device test pending** (needs a new prerelease) |
+| K3 / A3 | Delete in Keep or Alexa after Bring! confirmed | **next** |
 | W | Automatic run every 15 minutes (WorkManager) | open |
 
 The release-signed, R8-minified APK v0.1.0 runs on the device: Google sign-in through `WebLoginScreen` and the Keep preview (K1 again, K2) work. The user reported "works so far" without details on how Gemini phrases items; ask when the sync (S) needs it.
@@ -74,7 +74,8 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
 | `bring/auth/` | `BringAuthClient` (login, refresh), `BringAccountStore` (account IDs, refresh + access token; never the password), `BringTokenProvider` |
 | `bring/api/` | `BringApi` (lists, list items, add, user settings, user) |
 | `bring/` | `BringCatalog` + `BringLocales` (article dictionaries), `BringItemMapper` (text → catalog key + spec), `BringTarget` (`bring_state.json`), `BringSetup` |
-| `ui/` | `common/WebLoginScreen` (WebView with host allowlist, external links open in the browser), `setup/` (Keep), `alexa/`, `bring/`, `theme/` |
+| `sync/` | `Transfer` (one run: read sources → journal PENDING → send → read back → IN_BRING), `TransferJournal` (`transfer_journal.json`: entries + last 20 runs), `Failure` (error kinds, never secrets), `KeepTransferSource`/`AlexaTransferSource`, `BringDestination` (in `BringSetup`) |
+| `ui/` | `common/WebLoginScreen` (WebView with host allowlist, external links open in the browser), `setup/` (Keep), `alexa/`, `bring/`, `sync/` (transfer card, first on the start screen), `theme/` |
 | root | `AssistantToBringApp` (holds `AppContainer`), `AppContainer` (wiring, one OkHttp client with a 60 s call timeout), `MainActivity` |
 
 ### Google Keep (port of gpsoauth and gkeepapi)
@@ -160,7 +161,7 @@ No target list is preselected on purpose, so a test item cannot land on the main
   - minSdk 29, compileSdk 37.2, targetSdk 37, JDK 17+ (CI uses 21).
 - Libraries: OkHttp 5.5.1 (MockWebServer in tests), kotlinx-serialization-json 1.13.0 (`JsonElement` only, no plugin), coroutines 1.11.0, lifecycle 2.11.1.
 - The configuration cache is **off**: the Compose compiler plugin breaks `produceReleaseComposeMapping`.
-- Commands: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` (148 JVM tests, lint clean as of the Bring! commit).
+- Commands: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` (160 JVM tests, lint clean as of the transfer commit).
 - In the cloud container:
   - **No emulator** (no KVM).
   - **Maven Central may answer HTTP 429.** Workaround outside the repo, as the file `~/.gradle/init.d/central-mirror.gradle.kts`:
@@ -199,9 +200,19 @@ No target list is preselected on purpose, so a test item cannot land on the main
   - Never ask for the key in the chat.
   - The release key exists in no container.
 
-## Next step: sync (S)
+### Transfer (S)
 
-- A journal per item, keyed by (source, item id): read in source → Bring! uuid chosen and persisted → added in Bring! confirmed → (later, K3/A3) deleted in source. A crash at any point must lose nothing and duplicate nothing.
-- Use `BringItemMapper` for the text; Alexa's `quantity`/`note` go in as `extraSpec`.
-- No deletion in S. Check against the K2/A1 preview how Gemini and Alexa phrase items and adjust the mapper.
-- Still open on the device: the Bring! test item (in v0.1.0). Gemini's phrasing seen so far: single words ("Wurst", "Wasser").
+- Journal key: (source, item id); sources are named `keep` and `alexa` (never rename: part of the key).
+- An entry is stored as `PENDING` with its Bring! uuid **before** sending; a retry reuses the uuid. After sending, the Bring! list is read back: found by uuid or itemId → `IN_BRING`. Not found → stays `PENDING` ("unconfirmed").
+- Before sending, an item whose itemId is already on the Bring! list becomes `IN_BRING` without sending (counted "already on the list"), so an existing spec on Bring! is never overwritten.
+- The same article from both sources in one run is sent once; both entries share the uuid.
+- An entry is forgotten when its item left a completely read source (checked off, deleted, other list chosen). An edited text or spec, or another Bring! list, makes the item new.
+- A failing source is recorded per source; the other still runs. A Bring! failure leaves everything `PENDING`.
+- `Transfer.run()` is `@Synchronized`; WorkManager (W) must still use unique work.
+
+## Next step: delete in the source (K3 / A3)
+
+- Delete only entries in state `IN_BRING`, and only if the source item still has the journaled text (Keep) or `version` (Alexa: `DELETE …/items/{id}?version=`); a mismatch means it was edited: do not delete.
+- Keep: send the raw node back with `timestamps.deleted` (see the Keep plan). After a confirmed delete, drop the journal entry.
+- Test on the device with a separate test list first, as the plans say.
+- Still open on the device: S (needs a prerelease 0.2.0 with the user's OK) and the Bring! test item.

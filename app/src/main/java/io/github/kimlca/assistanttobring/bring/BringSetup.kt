@@ -16,6 +16,20 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
 
+/** The chosen Bring! list, as the transfer sees it. Calls block. */
+interface BringDestination {
+    val listUuid: String
+    val listName: String
+
+    /** Dictionary of the list's article language; empty if it could not be loaded. */
+    val dictionary: BringCatalog.Dictionary
+
+    /** What is on the list to buy right now (raw items). */
+    fun purchase(): List<JsonObject>
+
+    fun add(changes: List<BringChange>)
+}
+
 /**
  * Bring! sign-in, choice of the target list and a manual test item (step B).
  * Calls block; run them off the main thread.
@@ -112,6 +126,32 @@ class BringSetup(
     fun signOut() {
         accounts.signOut()
         target.reset()
+    }
+
+    /**
+     * The target list for a transfer. Throws [IllegalStateException] if Bring! is
+     * not signed in or no (existing) target list is chosen; then nothing may be sent.
+     */
+    fun destination(): BringDestination {
+        val api = api()
+        val state = target.load()
+        val list = state.selectedListUuid?.let { uuid -> state.lists.firstOrNull { BringNodes.listUuid(it) == uuid } }
+            ?: throw IllegalStateException("No target list")
+        val uuid = BringNodes.listUuid(list)!!
+        val dictionary = catalog.dictionary(state.locales[uuid] ?: fallbackLocale())
+        return object : BringDestination {
+            override val listUuid = uuid
+            override val listName = BringNodes.listName(list)
+            override val dictionary = dictionary
+
+            override fun purchase(): List<JsonObject> {
+                val fresh = api.list(uuid)
+                target.update { it.copy(selectedList = fresh, fetchedAt = now()) }
+                return BringNodes.purchase(fresh)
+            }
+
+            override fun add(changes: List<BringChange>) = api.add(uuid, changes)
+        }
     }
 
     /** Stored as milliseconds; the same precision in memory keeps overviews comparable. */

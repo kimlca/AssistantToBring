@@ -4,6 +4,12 @@ All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
+### Added
+- Transfer to Bring! (S): "Transfer now" copies new items from the Keep inbox list and the Alexa list to the chosen Bring! list. A journal remembers every item, so nothing is sent twice, also after a crash or a failed connection; the Bring! list is read back to confirm. Articles already on the Bring! list are not added again. Nothing is deleted in Keep or Alexa yet.
+
+### Fixed
+- Alexa list chooser: a built-in list of an unknown type shows its type instead of "(untitled)".
+
 ## [0.1.0]
 
 First test version for the device. Nothing is moved or deleted yet: the app signs in to Google Keep, Amazon Alexa and Bring!, shows previews and can add a test item to Bring!.

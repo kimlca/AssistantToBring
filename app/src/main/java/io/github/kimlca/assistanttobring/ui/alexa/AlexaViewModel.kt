@@ -62,6 +62,9 @@ class AlexaViewModel(application: Application) : AndroidViewModel(application) {
         run { container.alexaSetup.connect(page.request, code, cookies) }
     }
 
+    /** Shows the stored state again, e.g. after a transfer refreshed it. */
+    fun reload() = run { null }
+
     fun refresh() = run { container.alexaSetup.refresh() }
 
     fun selectList(listId: String?) = run { container.alexaInbox.select(listId) }
