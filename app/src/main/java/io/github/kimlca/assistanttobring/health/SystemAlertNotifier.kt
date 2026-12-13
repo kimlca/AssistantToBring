@@ -15,6 +15,9 @@ import io.github.kimlca.assistanttobring.MainActivity
 import io.github.kimlca.assistanttobring.R
 import io.github.kimlca.assistanttobring.ui.common.failureText
 import io.github.kimlca.assistanttobring.ui.common.serviceName
+import io.github.kimlca.assistanttobring.sync.Transfer
+import io.github.kimlca.assistanttobring.ui.common.stuckLine
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -23,7 +26,7 @@ import java.time.format.FormatStyle
  * Android system notifications, one per service, so a problem replaces its own
  * earlier notification. Texts name the service and the kind of problem only.
  */
-class SystemAlertNotifier(context: Context) : AlertNotifier {
+class SystemAlertNotifier(context: Context) : AlertNotifier, WatchNotifier {
 
     private val context = context.applicationContext
     private val manager = NotificationManagerCompat.from(this.context)
@@ -56,6 +59,30 @@ class SystemAlertNotifier(context: Context) : AlertNotifier {
     }
 
     override fun cancel(service: Service) = manager.cancel(ID_BASE + service.ordinal)
+
+    override fun showStalled(since: Instant) {
+        val res = context.resources
+        post(
+            ID_STALLED,
+            res.getString(R.string.notify_stalled_title),
+            res.getString(R.string.notify_stalled_text, TIME.format(since)),
+            open = MainActivity.OPEN_SETTINGS,
+        )
+    }
+
+    override fun cancelStalled() = manager.cancel(ID_STALLED)
+
+    override fun showStuck(stuck: Map<String, Transfer.Stuck>) {
+        val res = context.resources
+        val lines = stuck.map { (source, s) -> stuckLine(res, source, s) }
+        post(
+            ID_STUCK,
+            res.getString(R.string.notify_stuck_title),
+            (lines + res.getString(R.string.notify_stuck_text)).joinToString("\n"),
+        )
+    }
+
+    override fun cancelStuck() = manager.cancel(ID_STUCK)
 
     /** Shows a sample, so the user can see that notifications arrive. */
     fun showTest() {
@@ -113,6 +140,8 @@ class SystemAlertNotifier(context: Context) : AlertNotifier {
         const val ID_BASE = 100
         const val ID_UPDATE = 98
         const val ID_TEST = 99
+        const val ID_STALLED = 96
+        const val ID_STUCK = 97
         val TIME: DateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
     }
 }

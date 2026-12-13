@@ -16,6 +16,8 @@ import io.github.kimlca.assistanttobring.sync.TransferJournal.Run
 import io.github.kimlca.assistanttobring.sync.TransferJournal.SourceResult
 import java.io.IOException
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
@@ -109,13 +111,24 @@ class Transfer(
     private val clock: Clock = Clock.systemUTC(),
     private val newUuid: () -> String = { UUID.randomUUID().toString() },
     private val clearMode: () -> ClearMode = { ClearMode.OFF },
+    /** The chosen Bring! list from the local state, without network; null if unknown (then Bring! is always contacted). */
+    private val targetListUuid: () -> String? = { null },
 ) {
 
     data class Status(
         val runs: List<Run>,
         /** Per source with a chosen list: open items not yet in Bring!, from the local copy. */
         val waiting: Map<String, Int>,
+        /** Last automatic run, also one that did nothing. */
+        val lastAutomatic: Instant? = null,
+        /** Per source: items that have been hanging for more than [STUCK_AFTER]. Only sources with such items. */
+        val stuck: Map<String, Stuck> = emptyMap(),
+        /** Per source: journal entries by state, for the diagnostic report. */
+        val journal: Map<String, Map<Entry.State, Int>> = emptyMap(),
     )
+
+    /** Items of one source that hang: never confirmed by Bring!, or in Bring! but not checked off or deleted. */
+    data class Stuck(val unconfirmed: Int, val notCleared: Int)
 
     @Synchronized
     fun status(): Status {
@@ -127,11 +140,35 @@ class Transfer(
                 entry == null || !entry.transferred || !entry.matches(snapshot.listId, item)
             }
         }.toMap()
-        return Status(state.runs, waiting)
+        val journalCounts = state.entries.values.groupBy { it.source }
+            .mapValues { (_, entries) -> entries.groupingBy { it.state }.eachCount() }
+        return Status(state.runs, waiting, state.lastAutomatic, stuck(state, clearMode(), clock.instant()), journalCounts)
     }
 
+    /**
+     * Entries older than [STUCK_AFTER] that should have moved on: still PENDING (Bring! never
+     * confirmed them), or IN_BRING although they should be checked off or deleted.
+     * Entries are dropped once their item leaves the source, so all of these are still open there.
+     */
+    private fun stuck(state: TransferJournal.State, mode: ClearMode, now: Instant): Map<String, Stuck> {
+        val limit = now.minus(STUCK_AFTER)
+        return state.entries.values.filter { it.createdAt.isBefore(limit) }.groupBy { it.source }
+            .mapValues { (_, entries) ->
+                Stuck(
+                    unconfirmed = entries.count { it.state == Entry.State.PENDING },
+                    notCleared = entries.count { it.state == Entry.State.IN_BRING && it.clearable && mode != ClearMode.OFF },
+                )
+            }
+            .filterValues { it.unconfirmed + it.notCleared > 0 }
+    }
+
+    /**
+     * One transfer. [automatic]: started by the background work; then a run that had
+     * nothing to do is not added to the log (it would push the useful runs out), only
+     * its time is kept as a sign of life.
+     */
     @Synchronized
-    fun run(): Run {
+    fun run(automatic: Boolean = false): Run {
         val now = clock.instant().truncatedTo(ChronoUnit.MILLIS)
         var state = journal.load()
         val results = LinkedHashMap<String, SourceResult>()
@@ -154,14 +191,54 @@ class Transfer(
         }.toMutableMap()
         state = state.copy(entries = entries)
 
-        fun finish(bringFailure: Failure?, counts: Map<String, SourceResult> = emptyMap(), cleared: ClearMode? = null): Run {
-            val run = Run(now, sources.map { counts[it.name] ?: results.getValue(it.name) }, bringFailure, cleared)
-            journal.save(state.copy(entries = entries, runs = listOf(run) + state.runs))
+        fun finish(
+            bringFailure: Failure?,
+            counts: Map<String, SourceResult> = emptyMap(),
+            cleared: ClearMode? = null,
+            bringContacted: Boolean = true,
+        ): Run {
+            val run = Run(
+                now,
+                sources.map { counts[it.name] ?: results.getValue(it.name) },
+                bringFailure,
+                cleared,
+                automatic = automatic,
+                bringContacted = bringContacted,
+            )
+            val logged = if (automatic && run.quiet) state.runs else listOf(run) + state.runs
+            journal.save(
+                state.copy(
+                    entries = entries,
+                    runs = logged,
+                    lastAutomatic = if (automatic) now else state.lastAutomatic,
+                ),
+            )
             return run
         }
 
-        if (snapshots.isEmpty()) return finish(null)
+        if (snapshots.isEmpty()) return finish(null, bringContacted = false)
         snapshots.keys.forEach { results[it] = SourceResult(it) }
+        val mode = clearMode()
+
+        // Nothing new, nothing pending, nothing to check off: Bring! need not be asked.
+        val localTarget = targetListUuid()
+        if (localTarget != null) {
+            val idle = snapshots.all { (source, snapshot) ->
+                snapshot.items.all { item ->
+                    val e = entries[Key(source, item.id)]
+                    e != null && e.transferred && e.matches(snapshot.listId, item) && e.bringListUuid == localTarget &&
+                        (mode == ClearMode.OFF || !e.clearable)
+                }
+            }
+            if (idle) {
+                val counts = results.toMutableMap()
+                for ((source, snapshot) in snapshots) {
+                    val kept = if (mode == ClearMode.OFF) 0 else snapshot.items.count { !entries.getValue(Key(source, it.id)).clearable }
+                    counts[source] = counts.getValue(source).copy(earlier = snapshot.items.size, keptInSource = kept)
+                }
+                return finish(null, counts, bringContacted = false)
+            }
+        }
 
         val target = try {
             destination()
@@ -209,6 +286,7 @@ class Transfer(
                     bringListUuid = target.listUuid,
                     state = Entry.State.PENDING,
                     updatedAt = now,
+                    createdAt = if (same) old!!.createdAt else now,
                 )
                 when {
                     entry.bringUuid in beforeUuids -> {
@@ -259,7 +337,6 @@ class Transfer(
             }
         }
 
-        val mode = clearMode()
         if (mode == ClearMode.OFF) return finish(null, counts)
         // What Bring! confirmed is stored before anything changes in a source.
         journal.save(state.copy(entries = entries))
@@ -299,7 +376,17 @@ class Transfer(
     private fun Entry.matches(listId: String, item: SourceItem) =
         this.listId == listId && text == item.text && spec == item.spec.orEmpty()
 
-    private companion object {
-        const val BATCH = 50
+    /** Nothing done and nothing failed: only items transferred earlier or kept on purpose. */
+    private val Run.quiet
+        get() = bringFailure == null && sources.all {
+            it.failure == null && it.clearFailure == null &&
+                it.sent + it.alreadyOnList + it.unconfirmed + it.cleared + it.notCleared == 0
+        }
+
+    companion object {
+        private const val BATCH = 50
+
+        /** An item still pending or not checked off after this long is reported. */
+        val STUCK_AFTER: Duration = Duration.ofHours(24)
     }
 }

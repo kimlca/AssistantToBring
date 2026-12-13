@@ -48,8 +48,8 @@ class ConnectionCheck(
     fun afterTransfer(run: TransferJournal.Run) {
         val read = run.sources.filter { it.failure == null && !it.skipped }
         read.forEach { result -> Service.of(result.source)?.let { working(it) } }
-        // Bring! is only contacted when at least one source was read.
-        if (read.isNotEmpty() && run.bringFailure == null) working(Service.BRING)
+        // Bring! is only contacted when at least one source was read and there was something to do.
+        if (read.isNotEmpty() && run.bringContacted && run.bringFailure == null) working(Service.BRING)
     }
 
     /** Last check and open alerts, for the app. */

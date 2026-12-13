@@ -193,6 +193,20 @@ changed.
 13 and later), shows what the last check found, and has **Check now** and
 **Test notification**.
 
+### Is it still working?
+
+With the automatic transfer on, the transfer card shows the time of the
+**last automatic run**, also when there was nothing to do. If no automatic run
+came for 4 hours, the card says so and a notification appears, usually
+because Android stopped the app to save battery (see Background below).
+
+An item that Bring! has not confirmed, or that was not checked off or deleted,
+for more than a day is listed on the card and reported with a notification.
+It stays open in Keep or Alexa and is tried again; nothing is lost.
+
+Runs that had nothing to do do not contact Bring! and are not added to the
+run log.
+
 ### Background
 
 Android saves battery by delaying or stopping apps that run in the
@@ -258,8 +272,11 @@ battery is restricted.
 | Responds differently than expected | The unofficial interface may have changed | Open an issue with a screenshot |
 | No releases found (Updates) | GitHub did not answer with releases | Check later; the releases page has all versions |
 
-When you report a problem, **never include tokens, cookies, passwords or
-e-mail addresses**, not even in screenshots.
+When you report a problem, *Settings → About → Copy diagnostic report* copies
+a short text with versions, settings, connection states and the last runs.
+Paste it into the issue. It contains no passwords, tokens, e-mail addresses,
+list names or items. **Never include tokens, cookies, passwords or e-mail
+addresses** yourself, not even in screenshots.
 
 ---
 
@@ -304,7 +321,7 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
 | `alexa/` | Amazon sign-in and device registration (after alexa-cookie2), Alexa lists API v2 (after alexa-remote) |
 | `bring/` | Bring! sign-in and token refresh, lists API, article catalog, text → article mapping (after bring-api) |
 | `sync/` | Transfer with a journal (nothing sent twice or lost), settings, 15-minute background worker |
-| `health/` | Background check of the connections every 6 hours, alert rules, system notifications |
+| `health/` | Background check of the connections every 6 hours, alert rules, transfer watch (stalled runs, stuck items), background settings, diagnostic report, system notifications |
 | `update/` | GitHub releases client, download check (size, SHA-256, signing certificate), package installer |
 | `ui/` | Compose screens: `home/` (overview, connections), `settings/`, one section per service, shared WebView sign-in |
 

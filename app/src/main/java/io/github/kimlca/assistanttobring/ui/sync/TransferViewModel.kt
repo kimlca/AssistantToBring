@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 
 data class TransferUiState(
     val busy: Boolean = false,
@@ -67,7 +68,7 @@ class TransferViewModel(application: Application) : AndroidViewModel(application
     fun setClearMode(mode: ClearMode) = updateSettings { it.copy(clearMode = mode) }
 
     fun setAutomatic(enabled: Boolean) {
-        updateSettings { it.copy(automatic = enabled) }
+        updateSettings { it.withAutomatic(enabled, Instant.now()) }
         TransferWorker.schedule(getApplication(), enabled)
     }
 

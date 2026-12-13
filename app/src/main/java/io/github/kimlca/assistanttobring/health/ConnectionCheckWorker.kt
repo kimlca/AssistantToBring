@@ -21,7 +21,11 @@ class ConnectionCheckWorker(context: Context, params: WorkerParameters) : Corout
 
     override suspend fun doWork(): Result {
         val container = (applicationContext as AssistantToBringApp).container
-        withContext(Dispatchers.IO) { container.connectionCheck.run() }
+        withContext(Dispatchers.IO) {
+            container.connectionCheck.run()
+            // Also notices when the automatic transfer has stopped running.
+            runCatching { container.watchTransfer() }
+        }
         return Result.success()
     }
 

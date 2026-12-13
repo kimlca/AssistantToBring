@@ -287,4 +287,27 @@
     <string name="background_pause_on">An: Nach Monaten ohne Öffnen kann Android die App pausieren und alle Hintergrundläufe stoppen. Den Schalter für das Pausieren ungenutzter Apps ausschalten.</string>
     <string name="background_pause_open">Einstellung öffnen</string>
     <string name="overview_background_restricted">Energiesparen kann die automatischen Läufe stoppen.</string>
+    <!-- Transfer watch -->
+    <string name="stuck_line">%1$s: %2$s</string>
+    <plurals name="stuck_unconfirmed">
+        <item quantity="one">%d Eintrag nicht von Bring! bestätigt</item>
+        <item quantity="other">%d Einträge nicht von Bring! bestätigt</item>
+    </plurals>
+    <plurals name="stuck_not_cleared">
+        <item quantity="one">%d Eintrag nicht abgehakt oder gelöscht</item>
+        <item quantity="other">%d Einträge nicht abgehakt oder gelöscht</item>
+    </plurals>
+    <string name="notify_stalled_title">Automatische Übertragung läuft nicht</string>
+    <string name="notify_stalled_text">Kein automatischer Lauf seit %1$s. Vielleicht stoppt Android die App zum Akkusparen. Tippen und in den Einstellungen „Hintergrund“ prüfen.</string>
+    <string name="notify_stuck_title">Einträge hängen seit über einem Tag</string>
+    <string name="notify_stuck_text">Es geht nichts verloren: Sie bleiben in der Quelle offen und werden erneut versucht. Tippen für Details.</string>
+    <string name="transfer_last_automatic">Letzter automatischer Lauf: %1$s</string>
+    <string name="transfer_no_automatic_yet">Noch kein automatischer Lauf.</string>
+    <string name="transfer_stalled">Seit über 4 Stunden kein automatischer Lauf. Vielleicht stoppt Android die App: in den Einstellungen „Hintergrund“ prüfen.</string>
+    <string name="transfer_stuck_title">Hängen seit über einem Tag (bleiben in der Quelle offen, werden erneut versucht):</string>
+    <string name="about_issues">Problem melden</string>
+    <string name="diagnosis_title">Diagnosebericht</string>
+    <string name="diagnosis_text">Kopiert einen kurzen Bericht für eine Problembeschreibung: Versionen, Hintergrund-Einstellungen, Verbindungsstatus und die letzten Läufe mit ihren Fehlerarten. Er enthält keine Passwörter, Tokens, E-Mail-Adressen, Listennamen oder Einträge.</string>
+    <string name="diagnosis_copy">Diagnosebericht kopieren</string>
+    <string name="diagnosis_copied">Kopiert. Füge ihn in deine Nachricht oder ein GitHub-Issue ein.</string>
 </resources>
