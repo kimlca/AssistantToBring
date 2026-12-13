@@ -27,9 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,6 +40,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.kimlca.assistanttobring.health.BackgroundHealth
 import io.github.kimlca.assistanttobring.health.Service
 import io.github.kimlca.assistanttobring.ui.alexa.AlexaSection
 import io.github.kimlca.assistanttobring.ui.alexa.AlexaViewModel
@@ -51,6 +54,7 @@ import io.github.kimlca.assistanttobring.ui.home.ConnectionsScreen
 import io.github.kimlca.assistanttobring.ui.home.OverviewScreen
 import io.github.kimlca.assistanttobring.ui.home.serviceStatuses
 import io.github.kimlca.assistanttobring.ui.settings.AboutSection
+import io.github.kimlca.assistanttobring.ui.settings.BackgroundSection
 import io.github.kimlca.assistanttobring.ui.setup.GoogleLoginScreen
 import io.github.kimlca.assistanttobring.ui.setup.KeepSection
 import io.github.kimlca.assistanttobring.ui.setup.KeepSetupViewModel
@@ -121,6 +125,8 @@ private fun App(requestedTab: Tab?, onTabHandled: () -> Unit) {
     val updates: UpdatesViewModel = viewModel()
     val updatesState by updates.state.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
+    var background by remember { mutableStateOf(BackgroundHealth.status(context)) }
     var tab by rememberSaveable { mutableStateOf(Tab.OVERVIEW) }
     var service by rememberSaveable { mutableStateOf(Service.KEEP) }
     LaunchedEffect(requestedTab) {
@@ -138,6 +144,7 @@ private fun App(requestedTab: Tab?, onTabHandled: () -> Unit) {
         alexa.reload()
         bring.reload()
         updates.reload()
+        background = BackgroundHealth.status(context)
     }
     // Another list chosen or a card refreshed (or signed in): counts and alerts may have changed.
     LaunchedEffect(keepState.overview, alexaState.overview, bringState.overview) {
@@ -217,6 +224,7 @@ private fun App(requestedTab: Tab?, onTabHandled: () -> Unit) {
                     tab = Tab.CONNECTIONS
                 },
                 notificationsOff = !connectionsState.notificationsEnabled,
+                backgroundRestricted = !background.ready,
                 updateVersion = newerVersion(updatesState)?.toString(),
                 onOpenSettings = { tab = Tab.SETTINGS },
                 modifier = content,
@@ -235,6 +243,7 @@ private fun App(requestedTab: Tab?, onTabHandled: () -> Unit) {
             }
             Tab.SETTINGS -> Column(modifier = content, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 transferState.settings?.let { TransferOptions(it, transfer::setClearMode, transfer::setAutomatic) }
+                BackgroundSection(background)
                 ConnectionsSection(connectionsState, onCheckNow, connections::sendTest, connections::reload)
                 UpdatesSection(updatesState, updates::check, updates::install, updates::setIncludePrereleases)
                 AboutSection(updatesState.installed)

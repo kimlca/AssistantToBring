@@ -1,6 +1,8 @@
 package io.github.kimlca.assistanttobring
 
 import android.content.Context
+import android.os.Build
+import androidx.core.content.pm.PackageInfoCompat
 import io.github.kimlca.assistanttobring.alexa.AlexaInbox
 import io.github.kimlca.assistanttobring.alexa.AlexaSetup
 import io.github.kimlca.assistanttobring.alexa.api.AlexaListsApi
@@ -13,11 +15,14 @@ import io.github.kimlca.assistanttobring.bring.api.BringApi
 import io.github.kimlca.assistanttobring.bring.auth.BringAccountStore
 import io.github.kimlca.assistanttobring.bring.auth.BringAuthClient
 import io.github.kimlca.assistanttobring.core.SecretStore
+import io.github.kimlca.assistanttobring.health.BackgroundHealth
 import io.github.kimlca.assistanttobring.health.ConnectionAlerts
 import io.github.kimlca.assistanttobring.health.ConnectionCheck
+import io.github.kimlca.assistanttobring.health.DiagnosticReport
 import io.github.kimlca.assistanttobring.health.Health
 import io.github.kimlca.assistanttobring.health.Service
 import io.github.kimlca.assistanttobring.health.SystemAlertNotifier
+import io.github.kimlca.assistanttobring.health.TransferWatch
 import io.github.kimlca.assistanttobring.sync.Failure
 import io.github.kimlca.assistanttobring.sync.AlexaTransferSource
 import io.github.kimlca.assistanttobring.sync.KeepTransferSource
@@ -37,6 +42,8 @@ import io.github.kimlca.assistanttobring.keep.auth.TlsSocketAuthTransport
 import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
+import java.time.Instant
+import java.time.ZoneId
 
 /** Wires the app's objects together, once per process. */
 class AppContainer(context: Context) {
@@ -72,10 +79,12 @@ class AppContainer(context: Context) {
 
     val bringAccounts = BringAccountStore(secrets)
 
+    private val bringTarget = BringTarget(File(context.applicationContext.noBackupFilesDir, "bring_state.json"))
+
     val bringSetup = BringSetup(
         accounts = bringAccounts,
         auth = BringAuthClient(httpClient),
-        target = BringTarget(File(context.applicationContext.noBackupFilesDir, "bring_state.json")),
+        target = bringTarget,
         catalog = BringCatalog(
             File(context.applicationContext.noBackupFilesDir, "bring_articles"),
             BringCatalog.downloader(httpClient),
@@ -93,6 +102,7 @@ class AppContainer(context: Context) {
         destination = bringSetup::destination,
         journal = TransferJournal(File(context.applicationContext.noBackupFilesDir, "transfer_journal.json")),
         clearMode = { transferSettings.load().clearMode },
+        targetListUuid = { bringTarget.load().selectedListUuid },
     )
 
     val notifier = SystemAlertNotifier(context)
@@ -125,6 +135,69 @@ class AppContainer(context: Context) {
         alerts = ConnectionAlerts(File(context.applicationContext.noBackupFilesDir, "connection_alerts.json")),
         notifier = notifier,
     )
+
+    private val transferWatch = TransferWatch(
+        File(context.applicationContext.noBackupFilesDir, "transfer_watch.json"),
+        notifier,
+    )
+
+    /** Notifies if the automatic transfer stopped running or items hang; after background work only. */
+    fun watchTransfer() {
+        val settings = transferSettings.load()
+        transferWatch.check(settings.automatic, settings.automaticSince, transfer.status())
+    }
+
+    /** See [DiagnosticReport]; reads local state only, no network. */
+    fun diagnosticReport(context: Context): String {
+        val app = context.applicationContext
+        val info = runCatching { app.packageManager.getPackageInfo(app.packageName, 0) }.getOrNull()
+        fun <T> safe(block: () -> T): T? = runCatching(block).getOrNull()
+        val keep = when (safe { keepAccounts.load() }) {
+            null -> DiagnosticReport.Account("unreadable")
+            KeepAccountStore.State.NotSetUp -> DiagnosticReport.Account("not set up")
+            is KeepAccountStore.State.NeedsLogin -> DiagnosticReport.Account("NEEDS SIGN-IN")
+            is KeepAccountStore.State.Ready -> DiagnosticReport.Account("signed in", safe { keepInbox.overview() }?.let { listState(it.selected != null, it.selectedMissing) })
+        }
+        val alexa = when (safe { alexaAccounts.load() }) {
+            null -> DiagnosticReport.Account("unreadable")
+            AlexaAccountStore.State.NotSetUp -> DiagnosticReport.Account("not set up")
+            AlexaAccountStore.State.NeedsLogin -> DiagnosticReport.Account("NEEDS SIGN-IN")
+            is AlexaAccountStore.State.Ready -> DiagnosticReport.Account("signed in", safe { alexaInbox.overview() }?.let { listState(it.selected != null, it.selectedMissing) })
+        }
+        val bring = when (safe { bringAccounts.load() }) {
+            null -> DiagnosticReport.Account("unreadable")
+            BringAccountStore.State.NotSetUp -> DiagnosticReport.Account("not set up")
+            is BringAccountStore.State.NeedsLogin -> DiagnosticReport.Account("NEEDS SIGN-IN")
+            is BringAccountStore.State.Ready -> DiagnosticReport.Account("signed in", safe { bringSetup.overview() }?.let { listState(it.selected != null, it.selectedMissing) })
+        }
+        val updateSettings = safe { updates.settings() }
+        return DiagnosticReport.build(
+            DiagnosticReport.Input(
+                now = Instant.now(),
+                zone = ZoneId.systemDefault(),
+                appVersion = info?.versionName ?: "?",
+                appVersionCode = info?.let { PackageInfoCompat.getLongVersionCode(it) } ?: -1,
+                androidRelease = Build.VERSION.RELEASE,
+                sdk = Build.VERSION.SDK_INT,
+                device = "${Build.MANUFACTURER} ${Build.MODEL}",
+                language = app.resources.configuration.locales[0].toLanguageTag(),
+                background = BackgroundHealth.status(app),
+                notifications = notifier.enabled(),
+                accounts = mapOf(Service.KEEP to keep, Service.ALEXA to alexa, Service.BRING to bring),
+                settings = transferSettings.load(),
+                status = transfer.status(),
+                alerts = connectionCheck.state(),
+                includePrereleases = updateSettings?.includePrereleases,
+                lastUpdateCheck = updateSettings?.lastCheck,
+            ),
+        )
+    }
+
+    private fun listState(chosen: Boolean, missing: Boolean) = when {
+        missing -> "MISSING"
+        chosen -> "chosen"
+        else -> "NOT CHOSEN"
+    }
 
     /** In-app updates from the GitHub releases. */
     val updates = UpdateManager(

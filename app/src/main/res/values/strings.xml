@@ -274,4 +274,41 @@
     <string name="about_license">Free software under the GNU General Public License, version 3 or later. Not affiliated with Google, Amazon or Bring! Labs.</string>
     <string name="about_source">Source code on GitHub</string>
     <string name="about_notices">Third-party notices</string>
+    <!-- Background -->
+    <string name="background_title">Background</string>
+    <string name="background_intro">So that the automatic transfer, the connection check and the update check keep running when you have not opened the app for days.</string>
+    <string name="background_battery">Battery: unrestricted</string>
+    <string name="background_battery_ok">Unrestricted: Android does not stop the background runs to save battery.</string>
+    <string name="background_battery_restricted">Restricted: to save battery, Android may delay or stop the background runs, e.g. after days without use.</string>
+    <string name="background_battery_allow">Allow</string>
+    <string name="background_samsung">On Samsung phones also recommended: Settings → Battery → Background usage limits → “Never sleeping apps” → add AssistantToBring. The app cannot check this list itself.</string>
+    <string name="background_app_info">Open app info</string>
+    <string name="background_pause">Do not pause when unused</string>
+    <string name="background_pause_ok">Off: Android does not pause the app when you do not open it for a long time.</string>
+    <string name="background_pause_on">On: after months without opening the app, Android may pause it and stop all background runs. Turn off the switch for pausing unused apps.</string>
+    <string name="background_pause_open">Open setting</string>
+    <string name="overview_background_restricted">Battery saving can stop the automatic runs.</string>
+    <!-- Transfer watch -->
+    <string name="stuck_line">%1$s: %2$s</string>
+    <plurals name="stuck_unconfirmed">
+        <item quantity="one">%d item not confirmed by Bring!</item>
+        <item quantity="other">%d items not confirmed by Bring!</item>
+    </plurals>
+    <plurals name="stuck_not_cleared">
+        <item quantity="one">%d item not checked off or deleted</item>
+        <item quantity="other">%d items not checked off or deleted</item>
+    </plurals>
+    <string name="notify_stalled_title">Automatic transfer not running</string>
+    <string name="notify_stalled_text">No automatic run since %1$s. Android may be stopping the app to save battery. Tap and check “Background” in the settings.</string>
+    <string name="notify_stuck_title">Items stuck for more than a day</string>
+    <string name="notify_stuck_text">Nothing is lost: they stay open in the source and are tried again. Tap to see the details.</string>
+    <string name="transfer_last_automatic">Last automatic run: %1$s</string>
+    <string name="transfer_no_automatic_yet">No automatic run yet.</string>
+    <string name="transfer_stalled">No automatic run for more than 4 hours. Android may be stopping the app: check “Background” in the settings.</string>
+    <string name="transfer_stuck_title">Stuck for more than a day (stays open in the source, tried again):</string>
+    <string name="about_issues">Report a problem</string>
+    <string name="diagnosis_title">Diagnostic report</string>
+    <string name="diagnosis_text">Copies a short report for a problem description: versions, background settings, connection states and the last runs with their error kinds. It contains no passwords, tokens, e-mail addresses, list names or items.</string>
+    <string name="diagnosis_copy">Copy diagnostic report</string>
+    <string name="diagnosis_copied">Copied. Paste it into your message or a GitHub issue.</string>
 </resources>

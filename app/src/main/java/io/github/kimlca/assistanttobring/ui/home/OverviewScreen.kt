@@ -52,6 +52,7 @@ fun OverviewScreen(
     statuses: List<ServiceStatus>,
     onOpenService: (Service) -> Unit,
     notificationsOff: Boolean,
+    backgroundRestricted: Boolean,
     updateVersion: String?,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -70,6 +71,15 @@ fun OverviewScreen(
             Notice(
                 icon = R.drawable.ic_status_error,
                 text = stringResource(R.string.overview_notifications_off),
+                action = stringResource(R.string.overview_open_settings),
+                onAction = onOpenSettings,
+                error = true,
+            )
+        }
+        if (backgroundRestricted) {
+            Notice(
+                icon = R.drawable.ic_status_error,
+                text = stringResource(R.string.overview_background_restricted),
                 action = stringResource(R.string.overview_open_settings),
                 onAction = onOpenSettings,
                 error = true,

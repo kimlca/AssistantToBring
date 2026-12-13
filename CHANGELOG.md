@@ -4,6 +4,20 @@ All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
+## [0.5.0]
+
+Fifth test version for the device: background settings against battery saving, a sign of life and warnings when the transfer stalls or items hang, and a diagnostic report. The first version that can be installed with the in-app update.
+
+### Added
+- Background settings (as in GalaxyTimerSync): *Settings → Background* shows whether the battery use is unrestricted and whether Android may pause the app when unused, with buttons that open the matching Android settings, and a hint for Samsung's "Never sleeping apps" list. The overview shows a notice while either is not set.
+- Sign of life: with the automatic transfer on, the overview shows the time of the last automatic run, also of runs that had nothing to do. If no automatic run came for 4 hours, the card says so and a notification appears (checked by the background checks, repeated daily).
+- Stuck items: an item that Bring! has not confirmed, or that was not checked off or deleted, for more than a day is shown on the transfer card and reported with a notification. It stays open in the source and is tried again.
+- Diagnostic report: *Settings → About → Copy diagnostic report* copies a short text with versions, background settings, connection states and the last runs, for a problem report. It contains no passwords, tokens, e-mail addresses, list names or items.
+
+### Changed
+- An automatic run with nothing new, nothing pending and nothing to check off no longer contacts Bring! and is not added to the run log, so the log keeps the runs that did something.
+- GitHub Actions are pinned to commit hashes; Dependabot suggests library and action updates.
+
 ## [0.4.0]
 
 Fourth test version for the device: check off or delete in Keep and Alexa, automatic transfer, in-app updates and a new layout.

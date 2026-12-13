@@ -26,15 +26,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.kimlca.assistanttobring.R
+import io.github.kimlca.assistanttobring.health.TransferWatch
 import io.github.kimlca.assistanttobring.sync.ClearMode
 import io.github.kimlca.assistanttobring.sync.TransferJournal
 import io.github.kimlca.assistanttobring.sync.TransferSettings
 import io.github.kimlca.assistanttobring.ui.common.ChoiceRow
 import io.github.kimlca.assistanttobring.ui.common.failureText
+import io.github.kimlca.assistanttobring.ui.common.stuckLine
 import io.github.kimlca.assistanttobring.ui.setup.formatTime
+import java.time.Instant
 
 /**
  * The main card: where items go, what is waiting, "Transfer now", whether the
@@ -91,6 +95,27 @@ fun TransferSection(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
+                if (settings.automatic) {
+                    // Sign of life: also runs that had nothing to do.
+                    val last = status?.lastAutomatic
+                    Text(
+                        if (last != null) stringResource(R.string.transfer_last_automatic, formatTime(last))
+                        else stringResource(R.string.transfer_no_automatic_yet),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    val reference = TransferWatch.reference(settings.automaticSince, last)
+                    if (TransferWatch.stalled(Instant.now(), reference)) {
+                        Text(stringResource(R.string.transfer_stalled), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+            val stuck = status?.stuck.orEmpty()
+            if (stuck.isNotEmpty()) {
+                val res = LocalResources.current
+                Text(stringResource(R.string.transfer_stuck_title), color = MaterialTheme.colorScheme.error)
+                stuck.forEach { (source, s) ->
+                    Text(stuckLine(res, source, s), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
             }
             val runs = status?.runs.orEmpty()
             runs.firstOrNull()?.let { last ->

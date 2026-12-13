@@ -10,6 +10,7 @@ import io.github.kimlca.assistanttobring.sync.TransferJournal.Key
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -61,7 +62,9 @@ class TransferTest {
         var dropOnAdd = false
         var crashAfterAdd = false
 
-        override fun purchase() = items.map { (id, v) ->
+        var reads = 0
+
+        override fun purchase() = also { reads++ }.items.map { (id, v) ->
             JsonObject(mapOf("itemId" to JsonPrimitive(id), "specification" to JsonPrimitive(v.first), "uuid" to JsonPrimitive(v.second)))
         }
 
@@ -82,14 +85,24 @@ class TransferTest {
     private val journal by lazy { TransferJournal(File(tmp.root, "journal.json")) }
     private var uuids = 0
     private var mode = ClearMode.OFF
+    private var now = Instant.parse("2026-12-13T10:00:00Z")
+    /** The Bring! list as the app knows it locally; null: unknown, Bring! is always asked. */
+    private var localTarget: String? = null
+    private var destinations = 0
+    private val clock = object : Clock() {
+        override fun getZone() = ZoneOffset.UTC
+        override fun withZone(zone: java.time.ZoneId?) = this
+        override fun instant() = now
+    }
     private val transfer by lazy {
         Transfer(
             sources = listOf(keep, alexa),
-            destination = { if (bringReady) bring else throw IllegalStateException("No target list") },
+            destination = { destinations++; if (bringReady) bring else throw IllegalStateException("No target list") },
             journal = journal,
-            clock = Clock.fixed(Instant.parse("2026-12-13T10:00:00Z"), ZoneOffset.UTC),
+            clock = clock,
             newUuid = { "u${++uuids}" },
             clearMode = { mode },
+            targetListUuid = { localTarget },
         )
     }
 
@@ -363,5 +376,118 @@ class TransferTest {
         assertEquals(1, result.cleared)
         assertEquals(1, result.notCleared)
         assertEquals(ClearMode.CHECK, reloaded.runs.first().clearMode)
+    }
+
+    @Test
+    fun `a run with nothing to do does not ask Bring`() {
+        localTarget = "BRING"
+        transfer.run()
+        val reads = bring.reads
+        val calls = destinations
+
+        val idle = transfer.run()
+        assertEquals(reads, bring.reads)
+        assertEquals(calls, destinations)
+        assertFalse(idle.bringContacted)
+        assertEquals(2, idle.sources.first { it.source == "keep" }.earlier)
+
+        // Something new: Bring! is asked again.
+        keep.snapshot = keep.snapshot!!.copy(items = keep.snapshot!!.items + SourceItem("k3", "Milch"))
+        val busy = transfer.run()
+        assertTrue(busy.bringContacted)
+        assertEquals(1, busy.sources.first { it.source == "keep" }.sent)
+    }
+
+    @Test
+    fun `pending items, items to clear and another target list are not idle`() {
+        localTarget = "BRING"
+        bring.failAdd = BringApiException.Http(503)
+        transfer.run()
+        bring.failAdd = null
+        assertTrue(transfer.run().bringContacted) // pending items are retried
+        assertFalse(transfer.run().bringContacted)
+
+        localTarget = "OTHER" // another list chosen meanwhile: the items are new for it
+        assertTrue(transfer.run().bringContacted)
+        localTarget = "BRING"
+
+        mode = ClearMode.CHECK
+        keep.refuse += "k1"
+        transfer.run()
+        assertTrue(transfer.run().bringContacted) // k1 still to be checked off
+        keep.refuse.clear()
+        transfer.run()
+        assertFalse(transfer.run().bringContacted)
+    }
+
+    @Test
+    fun `quiet automatic runs are not logged but leave a sign of life`() {
+        localTarget = "BRING"
+        transfer.run()
+        assertEquals(1, journal.load().runs.size)
+        assertNull(transfer.status().lastAutomatic)
+
+        now = now.plusSeconds(900)
+        val auto = transfer.run(automatic = true)
+        assertTrue(auto.automatic)
+        assertEquals(1, journal.load().runs.size)
+        assertEquals(now, transfer.status().lastAutomatic)
+
+        // A manual run is always logged, an automatic one that did something too.
+        transfer.run()
+        assertEquals(2, journal.load().runs.size)
+        keep.snapshot = keep.snapshot!!.copy(items = keep.snapshot!!.items + SourceItem("k3", "Milch"))
+        transfer.run(automatic = true)
+        assertEquals(3, journal.load().runs.size)
+        assertTrue(journal.load().runs.first().automatic)
+    }
+
+    @Test
+    fun `items hanging for a day are reported as stuck`() {
+        mode = ClearMode.CHECK
+        bring.failAdd = BringApiException.Http(503)
+        transfer.run()
+        assertEquals(emptyMap<String, Transfer.Stuck>(), transfer.status().stuck)
+
+        now = now.plus(Transfer.STUCK_AFTER).plusSeconds(60)
+        transfer.run() // still failing: the retry keeps the first time
+        assertEquals(mapOf("keep" to Transfer.Stuck(unconfirmed = 2, notCleared = 0)), transfer.status().stuck)
+
+        bring.failAdd = null
+        keep.refuse += "k1"
+        transfer.run()
+        assertEquals(mapOf("keep" to Transfer.Stuck(unconfirmed = 0, notCleared = 1)), transfer.status().stuck)
+
+        keep.refuse.clear()
+        transfer.run()
+        assertEquals(emptyMap<String, Transfer.Stuck>(), transfer.status().stuck)
+    }
+
+    @Test
+    fun `items kept in the source on purpose or with clearing off are not stuck`() {
+        bring.items["Wurst"] = "1 kg" to "x"
+        keep.snapshot = Snapshot("K", listOf(SourceItem("k1", "Wurst, 2 kg")))
+        mode = ClearMode.CHECK
+        transfer.run()
+        now = now.plus(Transfer.STUCK_AFTER).plusSeconds(60)
+        transfer.run()
+        assertEquals(emptyMap<String, Transfer.Stuck>(), transfer.status().stuck)
+    }
+
+    @Test
+    fun `journals of earlier versions still load`() {
+        File(tmp.root, "journal.json").writeText(
+            """{"format":1,"entries":[{"source":"keep","itemId":"k1","listId":"K","text":"Wurst","spec":"",""" +
+                """"bringItemId":"Wurst","bringSpec":"","bringUuid":"u1","bringListUuid":"BRING","state":"IN_BRING",""" +
+                """"updatedAt":1765620000000}],"runs":[{"at":1765620000000,"bringFailure":null,"sources":[{"source":"keep",""" +
+                """"sent":1,"alreadyOnList":0,"earlier":0,"unconfirmed":0,"skipped":false,"failure":null}]}]}""",
+        )
+        val state = journal.load()
+        val e = state.entries.getValue(Key("keep", "k1"))
+        assertEquals(e.updatedAt, e.createdAt)
+        assertTrue(e.clearable)
+        assertNull(state.lastAutomatic)
+        assertTrue(state.runs.single().bringContacted)
+        assertFalse(state.runs.single().automatic)
     }
 }

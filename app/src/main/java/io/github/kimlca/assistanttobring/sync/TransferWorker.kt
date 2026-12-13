@@ -23,8 +23,9 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
     override suspend fun doWork(): Result {
         val container = (applicationContext as AssistantToBringApp).container
         withContext(Dispatchers.IO) {
-            val run = container.transfer.run()
+            val run = container.transfer.run(automatic = true)
             runCatching { container.connectionCheck.afterTransfer(run) }
+            runCatching { container.watchTransfer() }
         }
         return Result.success()
     }

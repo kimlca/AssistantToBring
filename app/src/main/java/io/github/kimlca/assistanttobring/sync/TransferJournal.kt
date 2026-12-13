@@ -12,6 +12,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.long
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 import java.time.Instant
@@ -49,6 +50,8 @@ class TransferJournal(private val file: File) {
          * then the item stays in the source, so its quantity or note is not lost.
          */
         val clearable: Boolean = true,
+        /** When the item was first seen with this text on this Bring! list; for spotting items that hang. */
+        val createdAt: Instant = updatedAt,
     ) {
         val key get() = Key(source, itemId)
 
@@ -72,6 +75,10 @@ class TransferJournal(private val file: File) {
         val bringFailure: Failure?,
         /** What was done in the sources, null if nothing (off, or Bring! not reached). */
         val clearMode: ClearMode? = null,
+        /** Started by the 15-minute background work, not by "Transfer now". */
+        val automatic: Boolean = false,
+        /** False if nothing needed Bring! and it was not contacted. */
+        val bringContacted: Boolean = true,
     )
 
     data class SourceResult(
@@ -97,7 +104,12 @@ class TransferJournal(private val file: File) {
         val clearFailure: Failure? = null,
     )
 
-    data class State(val entries: Map<Key, Entry> = emptyMap(), val runs: List<Run> = emptyList())
+    data class State(
+        val entries: Map<Key, Entry> = emptyMap(),
+        val runs: List<Run> = emptyList(),
+        /** Last automatic run, also one that did nothing and was not added to [runs]. */
+        val lastAutomatic: Instant? = null,
+    )
 
     @Synchronized
     fun load(): State {
@@ -117,6 +129,7 @@ class TransferJournal(private val file: File) {
 
     private fun encode(state: State) = buildJsonObject {
         put("format", FORMAT)
+        put("lastAutomatic", state.lastAutomatic?.toEpochMilli())
         put("entries", buildJsonArray {
             state.entries.values.forEach { e ->
                 add(buildJsonObject {
@@ -132,6 +145,7 @@ class TransferJournal(private val file: File) {
                     put("state", e.state.name)
                     put("updatedAt", e.updatedAt.toEpochMilli())
                     put("clearable", e.clearable)
+                    put("createdAt", e.createdAt.toEpochMilli())
                 })
             }
         })
@@ -141,6 +155,8 @@ class TransferJournal(private val file: File) {
                     put("at", run.at.toEpochMilli())
                     put("bringFailure", run.bringFailure?.let(::encodeFailure) ?: JsonNull)
                     put("clearMode", run.clearMode?.name)
+                    put("automatic", run.automatic)
+                    put("bringContacted", run.bringContacted)
                     put("sources", buildJsonArray {
                         run.sources.forEach { r ->
                             add(buildJsonObject {
@@ -171,6 +187,7 @@ class TransferJournal(private val file: File) {
     private fun decode(json: JsonObject): State {
         require((json["format"] as JsonPrimitive).intOrNull == FORMAT)
         val entries = (json["entries"] as JsonArray).map { it as JsonObject }.map { o ->
+            val updatedAt = Instant.ofEpochMilli((o["updatedAt"] as JsonPrimitive).long)
             Entry(
                 source = o.str("source"),
                 itemId = o.str("itemId"),
@@ -182,9 +199,11 @@ class TransferJournal(private val file: File) {
                 bringUuid = o.str("bringUuid"),
                 bringListUuid = o.str("bringListUuid"),
                 state = Entry.State.valueOf(o.str("state")),
-                updatedAt = Instant.ofEpochMilli((o["updatedAt"] as JsonPrimitive).long),
+                updatedAt = updatedAt,
                 // Absent in journals written before checking off existed.
-                clearable = (o["clearable"] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull() ?: true,
+                clearable = o.bool("clearable") ?: true,
+                // Absent before 0.4.1.
+                createdAt = o.instant("createdAt") ?: updatedAt,
             )
         }.associateBy { it.key }
         val runs = (json["runs"] as JsonArray).map { it as JsonObject }.map { o ->
@@ -192,6 +211,8 @@ class TransferJournal(private val file: File) {
                 at = Instant.ofEpochMilli((o["at"] as JsonPrimitive).long),
                 bringFailure = decodeFailure(o["bringFailure"]),
                 clearMode = (o["clearMode"] as? JsonPrimitive)?.contentOrNull?.let { runCatching { ClearMode.valueOf(it) }.getOrNull() },
+                automatic = o.bool("automatic") ?: false,
+                bringContacted = o.bool("bringContacted") ?: true,
                 sources = (o["sources"] as JsonArray).map { it as JsonObject }.map { r ->
                     SourceResult(
                         source = r.str("source"),
@@ -209,7 +230,7 @@ class TransferJournal(private val file: File) {
                 },
             )
         }
-        return State(entries, runs)
+        return State(entries, runs, json.instant("lastAutomatic"))
     }
 
     private fun decodeFailure(e: Any?): Failure? {
@@ -219,6 +240,10 @@ class TransferJournal(private val file: File) {
     }
 
     private fun JsonObject.str(key: String) = (this[key] as JsonPrimitive).content
+
+    private fun JsonObject.bool(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull()
+
+    private fun JsonObject.instant(key: String) = (this[key] as? JsonPrimitive)?.longOrNull?.let(Instant::ofEpochMilli)
 
     /** 0 if absent (written by an earlier version). */
     private fun JsonObject.int(key: String) = (this[key] as? JsonPrimitive)?.intOrNull ?: 0
