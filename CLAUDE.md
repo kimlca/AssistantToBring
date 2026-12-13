@@ -53,7 +53,10 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
 | **S** | Transfer with a journal for both sources, button "Transfer now", no deletion | **passed on the device** with v0.2.0 (2026-12-13): Keep "Wurst" and "Wasser" transferred, second run "nothing new" |
 | **N** | Connection alerts: background check every 6 h (WorkManager), Android notification on a broken connection, repeated daily (user request 2026-12-13) | built, JVM tests green (172), in prerelease 0.3.0, **device test pending** |
 | **K3 / A3** | Check off (default) or delete in Keep or Alexa after Bring! confirmed; choice on the transfer card | built after 0.3.0 (user: more important than N), JVM tests green (192), **device test pending** |
-| **W** | Automatic transfer every 15 minutes (WorkManager unique periodic work `transfer`), switch on the transfer card, off by default | built after 0.3.0, **device test pending** |
+| **W** | Automatic transfer every 15 minutes (WorkManager unique periodic work `transfer`), switch in Settings, off by default | built after 0.3.0, **device test pending** |
+| **U** | In-app update from GitHub releases (check daily, notification, download, SHA-256 + size + signing cert check, PackageInstaller) | built after 0.3.0, JVM tests green (203), **device test pending; needs the repo public** |
+| UI | Three tabs: Overview / Connections / Settings | built after 0.3.0, **device test pending** |
+| License | GPL-3.0-or-later (`LICENSE`), MIT notices in `THIRD_PARTY_NOTICES.md` | done |
 
 The release-signed, R8-minified APK v0.1.0 runs on the device: Google sign-in through `WebLoginScreen` and the Keep preview (K1 again, K2) work. The user reported "works so far" without details on how Gemini phrases items; ask when the sync (S) needs it.
 
@@ -77,7 +80,8 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
 | `bring/` | `BringCatalog` + `BringLocales` (article dictionaries), `BringItemMapper` (text → catalog key + spec), `BringTarget` (`bring_state.json`), `BringSetup` |
 | `sync/` | `Transfer` (one run: read sources → journal PENDING → send → read back → IN_BRING → clear in source → CLEARED), `TransferJournal` (`transfer_journal.json`: entries + last 20 runs), `TransferSettings` (`transfer_settings.json`: `ClearMode` OFF/CHECK/DELETE, default CHECK; `automatic`, default off), `TransferWorker` (W), `Failure` (error kinds, never secrets), `KeepTransferSource`/`AlexaTransferSource`, `BringDestination` (in `BringSetup`) |
 | `health/` | `ConnectionAlerts` (rules + `connection_alerts.json`: open alerts, last check), `ConnectionCheck` (checks all three, maps errors with `Failure.of`), `SystemAlertNotifier` (channel `connections`, one notification per service), `ConnectionCheckWorker` (unique periodic work `connection-check`, 6 h, needs network, scheduled in `AssistantToBringApp.onCreate`) |
-| `ui/` | `common/WebLoginScreen` (WebView with host allowlist, external links open in the browser), `setup/` (Keep), `alexa/`, `bring/`, `sync/` (transfer card, first on the start screen), `theme/` |
+| `update/` | `UpdateClient` (GitHub releases API, `Version`, `Release`, download with size + SHA-256 check), `UpdateManager` (`update_state.json`: prereleases on/off, last check, notified version; signing cert + versionCode check; PackageInstaller session), `UpdateInstallReceiver`, `UpdateCheckWorker` (unique periodic work `update-check`, 1 day) |
+| `ui/` | `MainActivity` has a bottom bar with three tabs: `home/OverviewScreen` (transfer card, status line per connection, banners), `home/ConnectionsScreen` (segmented Keep/Alexa/Bring!, shows the existing sections), Settings (`sync/TransferOptions`, `health/ConnectionsSection`, `update/UpdatesSection`, `settings/AboutSection`). `common/WebLoginScreen` (WebView with host allowlist), `common/ListNames`, `setup/` (Keep), `alexa/`, `bring/`, `theme/`. Notifications open a tab via `MainActivity.EXTRA_OPEN` (activity is `singleTop`) |
 | root | `AssistantToBringApp` (holds `AppContainer`), `AppContainer` (wiring, one OkHttp client with a 60 s call timeout), `MainActivity` |
 
 ### Google Keep (port of gpsoauth and gkeepapi)
@@ -163,7 +167,7 @@ No target list is preselected on purpose, so a test item cannot land on the main
   - minSdk 29, compileSdk 37.2, targetSdk 37, JDK 17+ (CI uses 21).
 - Libraries: OkHttp 5.5.1 (MockWebServer in tests), kotlinx-serialization-json 1.13.0 (`JsonElement` only, no plugin), coroutines 1.11.0, lifecycle 2.11.1, WorkManager 2.12.0.
 - The configuration cache is **off**: the Compose compiler plugin breaks `produceReleaseComposeMapping`.
-- Commands: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` (192 JVM tests, lint clean as of the K3/A3/W commit).
+- Commands: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` (203 JVM tests, lint clean as of the redesign/update commit).
 - In the cloud container:
   - **No emulator** (no KVM).
   - **Maven Central may answer HTTP 429.** Workaround outside the repo, as the file `~/.gradle/init.d/central-mirror.gradle.kts`:
@@ -227,7 +231,19 @@ No target list is preselected on purpose, so a test item cannot land on the main
 - Notification texts name the service, the time and the failure kind only. `Failure.detail` is never a secret (class name or field name).
 - `POST_NOTIFICATIONS` is requested from the card "Connection alerts"; it also has "Check now" (runs the background check, notifications included) and "Test notification" for the device test.
 
-## Next step: device test of K3 / A3 and W
+## Next step: device test of K3 / A3, W, U and the new layout
 
 - Needs a prerelease (0.4.0) with the user's OK. Test checking off with a separate Keep test list first, as the plans say, then the real lists, then the 15-minute switch.
+- The in-app update (U) can only be tested from 0.4.0 to a later version, and only once the repository is public (a private repo answers 404, shown as "repository may not be public").
 - Still open on the device: the connection alerts (N, in v0.3.0) and the Bring! test item.
+
+## In-app update (U)
+
+- Source: `GET api.github.com/repos/kimlca/AssistantToBring/releases?per_page=20`, no token. Drafts, releases without the asset `AssistantToBring-x.y.z.apk`, without `https` URL, size or `digest` (`sha256:…`) are skipped. Prereleases count unless switched off (default on, as all test builds are prereleases).
+- Download to `cacheDir/updates`, `.part` file, size and SHA-256 must match GitHub's; then `getPackageArchiveInfo`: same package, higher versionCode, same signing certificate as the installed app. Anything else is `UpdateException.Mismatch` and nothing is installed.
+- Install: `PackageInstaller` session (`USER_ACTION_NOT_REQUIRED` on Android 12+), result via the non-exported `UpdateInstallReceiver`; Android's confirmation is started from `STATUS_PENDING_USER_ACTION`. Needs "Install unknown apps" for the app (button opens the Android setting).
+- The background check notifies once per version (channel `updates`, opens Settings).
+
+## Public repository
+
+- The user wants to make the repo public (2026-12-13). Audit done: no secrets, keys or personal data in any commit of any branch; authors are the user's noreply address and Claude. Keep it that way: test data stays made up.

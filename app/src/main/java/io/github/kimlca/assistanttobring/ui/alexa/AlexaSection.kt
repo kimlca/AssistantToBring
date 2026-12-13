@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ import io.github.kimlca.assistanttobring.R
 import io.github.kimlca.assistanttobring.alexa.AlexaInbox
 import io.github.kimlca.assistanttobring.alexa.AlexaNodes
 import io.github.kimlca.assistanttobring.alexa.auth.AlexaAccountStore
+import io.github.kimlca.assistanttobring.ui.common.listName
 import io.github.kimlca.assistanttobring.ui.common.ChoiceRow
 import io.github.kimlca.assistanttobring.ui.setup.formatTime
 
@@ -141,11 +143,4 @@ private fun InboxCard(overview: AlexaInbox.Overview, busy: Boolean, onSelect: (S
 }
 
 @Composable
-private fun listName(list: AlexaInbox.ListSummary): String = list.name.ifEmpty {
-    when {
-        AlexaNodes.isShopping(list.type) -> stringResource(R.string.alexa_shopping_list)
-        list.type == AlexaNodes.TO_DO -> stringResource(R.string.alexa_todo_list)
-        // An unknown built-in type: show it as alexa-remote does (`listName || listType`).
-        else -> list.type?.trim()?.ifEmpty { null } ?: stringResource(R.string.inbox_untitled)
-    }
-}
+private fun listName(list: AlexaInbox.ListSummary): String = listName(LocalResources.current, list)

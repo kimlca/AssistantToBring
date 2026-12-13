@@ -43,6 +43,18 @@ class SystemAlertNotifier(context: Context) : AlertNotifier {
         post(ID_BASE + alert.service.ordinal, title, text)
     }
 
+    /** A new version is available; tapping opens the app on its settings. */
+    fun showUpdate(version: String) {
+        val res = context.resources
+        post(
+            ID_UPDATE,
+            res.getString(R.string.notify_update_title, version),
+            res.getString(R.string.notify_update_text),
+            channel = Channel.UPDATES,
+            open = MainActivity.OPEN_SETTINGS,
+        )
+    }
+
     override fun cancel(service: Service) = manager.cancel(ID_BASE + service.ordinal)
 
     /** Shows a sample, so the user can see that notifications arrive. */
@@ -51,23 +63,31 @@ class SystemAlertNotifier(context: Context) : AlertNotifier {
         post(ID_TEST, res.getString(R.string.notify_test_title), res.getString(R.string.notify_test_text))
     }
 
-    private fun post(id: Int, title: String, text: String) {
-        ensureChannel()
+    private enum class Channel(val id: String, val nameRes: Int, val descriptionRes: Int) {
+        CONNECTIONS("connections", R.string.notify_channel_name, R.string.notify_channel_description),
+        UPDATES("updates", R.string.notify_update_channel_name, R.string.notify_update_channel_description),
+    }
+
+    private fun post(id: Int, title: String, text: String, channel: Channel = Channel.CONNECTIONS, open: String? = null) {
+        ensureChannel(channel)
         if (!permitted()) return
-        val open = PendingIntent.getActivity(
+        val intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (open != null) intent.putExtra(MainActivity.EXTRA_OPEN, open)
+        val openApp = PendingIntent.getActivity(
             context,
-            0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            id,
+            intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL)
+        val notification = NotificationCompat.Builder(context, channel.id)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setCategory(NotificationCompat.CATEGORY_ERROR)
+            .setCategory(if (channel == Channel.UPDATES) NotificationCompat.CATEGORY_RECOMMENDATION else NotificationCompat.CATEGORY_ERROR)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(open)
+            .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()
         try {
@@ -81,17 +101,17 @@ class SystemAlertNotifier(context: Context) : AlertNotifier {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    private fun ensureChannel() {
+    private fun ensureChannel(channel: Channel) {
         val res = context.resources
-        val channel = NotificationChannel(CHANNEL, res.getString(R.string.notify_channel_name), NotificationManager.IMPORTANCE_DEFAULT)
-        channel.description = res.getString(R.string.notify_channel_description)
+        val android = NotificationChannel(channel.id, res.getString(channel.nameRes), NotificationManager.IMPORTANCE_DEFAULT)
+        android.description = res.getString(channel.descriptionRes)
         // Creating an existing channel only updates its name and description.
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(android)
     }
 
     private companion object {
-        const val CHANNEL = "connections"
         const val ID_BASE = 100
+        const val ID_UPDATE = 98
         const val ID_TEST = 99
         val TIME: DateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
     }

@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,19 +36,28 @@ import io.github.kimlca.assistanttobring.ui.common.ChoiceRow
 import io.github.kimlca.assistanttobring.ui.common.failureText
 import io.github.kimlca.assistanttobring.ui.setup.formatTime
 
-/** "Transfer now", what is waiting, what happens in the sources, automatic runs, and the last runs. */
+/**
+ * The main card: where items go, what is waiting, "Transfer now", whether the
+ * automatic run is on, and the last runs. The options live in the settings.
+ */
 @Composable
 fun TransferSection(
     state: TransferUiState,
+    /** Name of the Bring! target list, null if none is chosen. */
+    targetList: String?,
     onTransfer: () -> Unit,
-    onClearMode: (ClearMode) -> Unit,
-    onAutomatic: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var history by rememberSaveable { mutableStateOf(false) }
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.titleLarge)
+            if (targetList != null) {
+                Text(stringResource(R.string.transfer_target, targetList), style = MaterialTheme.typography.bodyMedium)
+            }
             val status = state.status
             if (status != null && status.waiting.isNotEmpty()) {
                 status.waiting.forEach { (source, count) ->
@@ -58,7 +69,9 @@ fun TransferSection(
             } else if (status != null) {
                 Text(stringResource(R.string.transfer_no_source), style = MaterialTheme.typography.bodyMedium)
             }
-            Button(onClick = onTransfer, enabled = !state.busy) { Text(stringResource(R.string.transfer_now)) }
+            Button(onClick = onTransfer, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.transfer_now))
+            }
             if (state.busy) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -67,7 +80,17 @@ fun TransferSection(
             }
             state.crash?.let { Text(failureText(it), color = MaterialTheme.colorScheme.error) }
             state.settings?.let { settings ->
-                Settings(settings, enabled = !state.busy, onClearMode = onClearMode, onAutomatic = onAutomatic)
+                val mode = when (settings.clearMode) {
+                    ClearMode.CHECK -> R.string.transfer_summary_check
+                    ClearMode.DELETE -> R.string.transfer_summary_delete
+                    ClearMode.OFF -> R.string.transfer_summary_off
+                }
+                val automatic = if (settings.automatic) R.string.transfer_summary_auto_on else R.string.transfer_summary_auto_off
+                Text(
+                    stringResource(mode) + " · " + stringResource(automatic),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
             }
             val runs = status?.runs.orEmpty()
             runs.firstOrNull()?.let { last ->
@@ -90,14 +113,29 @@ fun TransferSection(
     }
 }
 
+/** What happens in the sources, and the automatic run: on the settings page. */
 @Composable
-private fun Settings(
+fun TransferOptions(
+    settings: TransferSettings.Values,
+    onClearMode: (ClearMode) -> Unit,
+    onAutomatic: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.transfer_options_title), style = MaterialTheme.typography.titleLarge)
+            TransferOptionsContent(settings, enabled = true, onClearMode, onAutomatic)
+        }
+    }
+}
+
+@Composable
+private fun TransferOptionsContent(
     settings: TransferSettings.Values,
     enabled: Boolean,
     onClearMode: (ClearMode) -> Unit,
     onAutomatic: (Boolean) -> Unit,
 ) {
-    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
     Text(stringResource(R.string.transfer_clear_title), style = MaterialTheme.typography.titleSmall)
     listOf(
         Triple(ClearMode.CHECK, R.string.transfer_clear_check, R.string.transfer_clear_check_details),
@@ -156,7 +194,7 @@ private fun RunDetails(run: TransferJournal.Run) {
                 "$name: " + parts.joinToString(", ") to (result.unconfirmed > 0)
             }
         }
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (error) MaterialTheme.colorScheme.error else LocalContentColor.current)
         result.clearFailure?.let {
             Text(
                 stringResource(R.string.transfer_clear_failed, name, failureText(it)),

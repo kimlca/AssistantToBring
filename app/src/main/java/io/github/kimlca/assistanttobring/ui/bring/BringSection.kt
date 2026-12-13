@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -34,6 +35,7 @@ import io.github.kimlca.assistanttobring.R
 import io.github.kimlca.assistanttobring.bring.BringItemMapper
 import io.github.kimlca.assistanttobring.bring.BringSetup
 import io.github.kimlca.assistanttobring.bring.auth.BringAccountStore
+import io.github.kimlca.assistanttobring.ui.common.listName
 import io.github.kimlca.assistanttobring.ui.common.ChoiceRow
 import io.github.kimlca.assistanttobring.ui.setup.formatTime
 
@@ -221,6 +223,6 @@ private fun mappingText(mapped: BringItemMapper.Mapped, shownAs: String): String
 }
 
 @Composable
-private fun listName(list: BringSetup.ListSummary): String = list.name.ifEmpty { stringResource(R.string.inbox_untitled) }
+private fun listName(list: BringSetup.ListSummary): String = listName(LocalResources.current, list)
 
 private const val MAX_SHOWN = 15
