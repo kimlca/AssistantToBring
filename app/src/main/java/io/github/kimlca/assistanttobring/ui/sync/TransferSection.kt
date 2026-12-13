@@ -24,8 +24,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.kimlca.assistanttobring.R
-import io.github.kimlca.assistanttobring.sync.Failure
 import io.github.kimlca.assistanttobring.sync.TransferJournal
+import io.github.kimlca.assistanttobring.ui.common.failureText
 import io.github.kimlca.assistanttobring.ui.setup.formatTime
 
 /** "Transfer now", what is waiting, and the last runs. */
@@ -109,15 +109,4 @@ private fun sourceName(source: String) = when (source) {
     "keep" -> stringResource(R.string.keep_title)
     "alexa" -> stringResource(R.string.alexa_title)
     else -> source
-}
-
-@Composable
-private fun failureText(f: Failure): String = when (f.kind) {
-    Failure.Kind.NETWORK -> stringResource(R.string.failure_network)
-    Failure.Kind.SIGN_IN -> stringResource(R.string.failure_sign_in)
-    Failure.Kind.RATE_LIMITED -> stringResource(R.string.failure_rate_limited)
-    Failure.Kind.HTTP -> stringResource(R.string.failure_http, f.detail.orEmpty())
-    Failure.Kind.CHANGED -> stringResource(R.string.failure_changed, f.detail.orEmpty())
-    Failure.Kind.NOT_READY -> stringResource(R.string.failure_not_ready)
-    Failure.Kind.INTERNAL -> stringResource(R.string.error_internal, f.detail.orEmpty())
 }

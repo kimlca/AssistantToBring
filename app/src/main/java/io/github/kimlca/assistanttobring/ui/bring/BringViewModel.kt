@@ -11,6 +11,8 @@ import io.github.kimlca.assistanttobring.bring.auth.BringAccountStore
 import io.github.kimlca.assistanttobring.bring.auth.BringAuthException
 import io.github.kimlca.assistanttobring.core.Secret
 import io.github.kimlca.assistanttobring.ui.setup.UiText
+import io.github.kimlca.assistanttobring.health.Health
+import io.github.kimlca.assistanttobring.health.Service
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,13 +44,13 @@ class BringViewModel(application: Application) : AndroidViewModel(application) {
     fun signIn(email: String, password: String) {
         if (email.isBlank() || password.isEmpty()) return
         val secret = Secret(password)
-        run { container.bringSetup.signIn(email, secret) }
+        run { container.bringSetup.signIn(email, secret).also { working() } }
     }
 
     /** Shows the stored state again, e.g. after a transfer refreshed it. */
     fun reload() = run { null }
 
-    fun refresh() = run { container.bringSetup.refresh() }
+    fun refresh() = run { container.bringSetup.refresh().also { working() } }
 
     fun selectList(listUuid: String) = run { container.bringSetup.select(listUuid) }
 
@@ -56,6 +58,7 @@ class BringViewModel(application: Application) : AndroidViewModel(application) {
         if (text.isBlank()) return
         run {
             val result = container.bringSetup.addTestItem(text)
+            working()
             _state.update { it.copy(testResult = result) }
             result.overview
         }
@@ -63,7 +66,13 @@ class BringViewModel(application: Application) : AndroidViewModel(application) {
 
     fun signOut() = run {
         container.bringSetup.signOut()
+        working(Health.NotSetUp)
         null
+    }
+
+    /** This connection just worked: clears its alert and notification. Never fails the action. */
+    private fun working(health: Health = Health.Ok) {
+        runCatching { container.connectionCheck.working(Service.BRING, health) }
     }
 
     private fun run(block: () -> BringSetup.Overview?) {

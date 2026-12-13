@@ -13,6 +13,12 @@ import io.github.kimlca.assistanttobring.bring.api.BringApi
 import io.github.kimlca.assistanttobring.bring.auth.BringAccountStore
 import io.github.kimlca.assistanttobring.bring.auth.BringAuthClient
 import io.github.kimlca.assistanttobring.core.SecretStore
+import io.github.kimlca.assistanttobring.health.ConnectionAlerts
+import io.github.kimlca.assistanttobring.health.ConnectionCheck
+import io.github.kimlca.assistanttobring.health.Health
+import io.github.kimlca.assistanttobring.health.Service
+import io.github.kimlca.assistanttobring.health.SystemAlertNotifier
+import io.github.kimlca.assistanttobring.sync.Failure
 import io.github.kimlca.assistanttobring.sync.AlexaTransferSource
 import io.github.kimlca.assistanttobring.sync.KeepTransferSource
 import io.github.kimlca.assistanttobring.sync.Transfer
@@ -82,4 +88,39 @@ class AppContainer(context: Context) {
         destination = bringSetup::destination,
         journal = TransferJournal(File(context.applicationContext.noBackupFilesDir, "transfer_journal.json")),
     )
+
+    val notifier = SystemAlertNotifier(context)
+
+    /** Background check of every connection; reads afresh, transfers nothing. */
+    val connectionCheck = ConnectionCheck(
+        checks = mapOf(
+            Service.KEEP to {
+                when (keepAccounts.load()) {
+                    KeepAccountStore.State.NotSetUp -> Health.NotSetUp
+                    is KeepAccountStore.State.NeedsLogin -> SIGN_IN_NEEDED
+                    is KeepAccountStore.State.Ready -> keepSetup.refresh().let { Health.Ok }
+                }
+            },
+            Service.ALEXA to {
+                when (alexaAccounts.load()) {
+                    AlexaAccountStore.State.NotSetUp -> Health.NotSetUp
+                    AlexaAccountStore.State.NeedsLogin -> SIGN_IN_NEEDED
+                    is AlexaAccountStore.State.Ready -> alexaSetup.refresh().let { Health.Ok }
+                }
+            },
+            Service.BRING to {
+                when (bringAccounts.load()) {
+                    BringAccountStore.State.NotSetUp -> Health.NotSetUp
+                    is BringAccountStore.State.NeedsLogin -> SIGN_IN_NEEDED
+                    is BringAccountStore.State.Ready -> bringSetup.refresh().let { Health.Ok }
+                }
+            },
+        ),
+        alerts = ConnectionAlerts(File(context.applicationContext.noBackupFilesDir, "connection_alerts.json")),
+        notifier = notifier,
+    )
+
+    private companion object {
+        val SIGN_IN_NEEDED = Health.Broken(Failure(Failure.Kind.SIGN_IN))
+    }
 }

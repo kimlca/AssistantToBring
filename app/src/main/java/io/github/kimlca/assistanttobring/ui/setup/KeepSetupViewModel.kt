@@ -11,6 +11,8 @@ import io.github.kimlca.assistanttobring.keep.KeepInbox
 import io.github.kimlca.assistanttobring.keep.api.KeepApiException
 import io.github.kimlca.assistanttobring.keep.auth.KeepAccountStore
 import io.github.kimlca.assistanttobring.keep.auth.KeepAuthException
+import io.github.kimlca.assistanttobring.health.Health
+import io.github.kimlca.assistanttobring.health.Service
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,14 +56,14 @@ class KeepSetupViewModel(application: Application) : AndroidViewModel(applicatio
     fun connect(email: String, token: String) = connect(email, Secret(token))
 
     private fun connect(email: String, token: Secret) {
-        run { container.keepSetup.connect(email, token) }
+        run { container.keepSetup.connect(email, token).also { working() } }
     }
 
     /** Shows the stored state again, e.g. after a transfer refreshed it. */
     fun reload() = run { null }
 
     fun refresh() {
-        run { container.keepSetup.refresh() }
+        run { container.keepSetup.refresh().also { working() } }
     }
 
     fun selectList(listId: String?) {
@@ -71,6 +73,7 @@ class KeepSetupViewModel(application: Application) : AndroidViewModel(applicatio
     fun signOut() {
         run {
             container.keepSetup.signOut()
+            working(Health.NotSetUp)
             null
         }
     }
@@ -104,6 +107,11 @@ class KeepSetupViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     /** Runs [block] off the main thread, then reloads account and local lists. */
+    /** This connection just worked: clears its alert and notification. Never fails the action. */
+    private fun working(health: Health = Health.Ok) {
+        runCatching { container.connectionCheck.working(Service.KEEP, health) }
+    }
+
     private fun run(block: () -> KeepInbox.Overview?) {
         if (_state.value.busy) return
         _state.update { it.copy(busy = true, error = null) }

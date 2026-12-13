@@ -50,9 +50,10 @@ The repo was called `KeepToBring` until 2026-12-12. GitHub redirects the old nam
 | **A1** | Alexa: Amazon sign-in inside the app, choose list, preview | **passed on the device** with v0.1.0 (2 lists, 31 completed items read); list name of the built-in list not recognised, see Alexa section |
 | Rename | AssistantToBring, signed releases, English/German UI | done |
 | **B** | Bring!: sign-in (password not stored), choose target list, test item with catalog matching | sign-in, 10 lists, target list and de-DE catalog (366 articles) **work on the device** with v0.1.0; test item not yet tried |
-| **S** | Transfer with a journal for both sources, button "Transfer now", no deletion | built, JVM tests green (160), **device test pending** (needs a new prerelease) |
+| **S** | Transfer with a journal for both sources, button "Transfer now", no deletion | built, JVM tests green, prerelease 0.2.0 requested, **device test pending** |
+| **N** | Connection alerts: background check every 6 h (WorkManager), Android notification on a broken connection, repeated daily (user request 2026-12-13) | built after 0.2.0, JVM tests green (171), **device test pending** (needs the next prerelease) |
 | K3 / A3 | Delete in Keep or Alexa after Bring! confirmed | **next** |
-| W | Automatic run every 15 minutes (WorkManager) | open |
+| W | Automatic run every 15 minutes (WorkManager; can share the scheduling of N) | open |
 
 The release-signed, R8-minified APK v0.1.0 runs on the device: Google sign-in through `WebLoginScreen` and the Keep preview (K1 again, K2) work. The user reported "works so far" without details on how Gemini phrases items; ask when the sync (S) needs it.
 
@@ -75,6 +76,7 @@ Single module `:app`, package `io.github.kimlca.assistanttobring`.
 | `bring/api/` | `BringApi` (lists, list items, add, user settings, user) |
 | `bring/` | `BringCatalog` + `BringLocales` (article dictionaries), `BringItemMapper` (text → catalog key + spec), `BringTarget` (`bring_state.json`), `BringSetup` |
 | `sync/` | `Transfer` (one run: read sources → journal PENDING → send → read back → IN_BRING), `TransferJournal` (`transfer_journal.json`: entries + last 20 runs), `Failure` (error kinds, never secrets), `KeepTransferSource`/`AlexaTransferSource`, `BringDestination` (in `BringSetup`) |
+| `health/` | `ConnectionAlerts` (rules + `connection_alerts.json`: open alerts, last check), `ConnectionCheck` (checks all three, maps errors with `Failure.of`), `SystemAlertNotifier` (channel `connections`, one notification per service), `ConnectionCheckWorker` (unique periodic work `connection-check`, 6 h, needs network, scheduled in `AssistantToBringApp.onCreate`) |
 | `ui/` | `common/WebLoginScreen` (WebView with host allowlist, external links open in the browser), `setup/` (Keep), `alexa/`, `bring/`, `sync/` (transfer card, first on the start screen), `theme/` |
 | root | `AssistantToBringApp` (holds `AppContainer`), `AppContainer` (wiring, one OkHttp client with a 60 s call timeout), `MainActivity` |
 
@@ -159,7 +161,7 @@ No target list is preselected on purpose, so a test item cannot land on the main
 
 - Kotlin 2.5, Compose BOM 2026.12.00, AGP 9.5.3 (built-in Kotlin), Gradle 9.9.4, version catalog.
   - minSdk 29, compileSdk 37.2, targetSdk 37, JDK 17+ (CI uses 21).
-- Libraries: OkHttp 5.5.1 (MockWebServer in tests), kotlinx-serialization-json 1.13.0 (`JsonElement` only, no plugin), coroutines 1.11.0, lifecycle 2.11.1.
+- Libraries: OkHttp 5.5.1 (MockWebServer in tests), kotlinx-serialization-json 1.13.0 (`JsonElement` only, no plugin), coroutines 1.11.0, lifecycle 2.11.1, WorkManager 2.12.0.
 - The configuration cache is **off**: the Compose compiler plugin breaks `produceReleaseComposeMapping`.
 - Commands: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` (160 JVM tests, lint clean as of the transfer commit).
 - In the cloud container:
@@ -209,6 +211,14 @@ No target list is preselected on purpose, so a test item cannot land on the main
 - An entry is forgotten when its item left a completely read source (checked off, deleted, other list chosen). An edited text or spec, or another Bring! list, makes the item new.
 - A failing source is recorded per source; the other still runs. A Bring! failure leaves everything `PENDING`.
 - `Transfer.run()` is `@Synchronized`; WorkManager (W) must still use unique work.
+
+### Connection alerts (N)
+
+- The background check only reads (Keep sync, Alexa lists, Bring! lists); it never transfers or deletes.
+- Sign-in no longer accepted (`Failure.Kind.SIGN_IN`, or an account in `NeedsLogin`): notify at once. Other kinds: only once the problem has lasted 4 h, i.e. from the second 6-hourly check. Repeat after 23 h while it lasts; a switch to SIGN_IN notifies at once.
+- In-app actions never post (the cards show their errors); successful connect/refresh/test item/transfer and sign-out clear the alert (`ConnectionCheck.working`).
+- Notification texts name the service, the time and the failure kind only. `Failure.detail` is never a secret (class name or field name).
+- `POST_NOTIFICATIONS` is requested from the card "Connection alerts"; it also has "Check now" (runs the background check, notifications included) and "Test notification" for the device test.
 
 ## Next step: delete in the source (K3 / A3)
 
