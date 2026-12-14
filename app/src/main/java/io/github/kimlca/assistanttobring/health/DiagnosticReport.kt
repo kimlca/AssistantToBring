@@ -69,7 +69,12 @@ object DiagnosticReport {
             }
             appendLine("Last connection check: ${t(input.alerts.lastCheck)}")
             appendLine()
-            appendLine("Transfer: clear=${input.settings.clearMode}, automatic=${if (input.settings.automatic) "on since ${t(input.settings.automaticSince)}" else "off"}")
+            val automatic = when {
+                !input.settings.automatic -> "off"
+                input.settings.automaticSince == null -> "on"
+                else -> "on since ${t(input.settings.automaticSince)}"
+            }
+            appendLine("Transfer: clear=${input.settings.clearMode}, automatic=$automatic")
             appendLine("Last automatic run: ${t(status.lastAutomatic)}")
             if (status.journal.isEmpty()) appendLine("Journal: empty")
             status.journal.forEach { (source, counts) ->

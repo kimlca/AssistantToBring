@@ -205,7 +205,9 @@ class Transfer(
                 automatic = automatic,
                 bringContacted = bringContacted,
             )
-            val logged = if (automatic && run.quiet) state.runs else listOf(run) + state.runs
+            // A quiet automatic run is logged once after a failed run, so the log shows that it works again.
+            val recovered = state.runs.firstOrNull()?.failed == true
+            val logged = if (automatic && run.quiet && !recovered) state.runs else listOf(run) + state.runs
             journal.save(
                 state.copy(
                     entries = entries,
@@ -376,12 +378,12 @@ class Transfer(
     private fun Entry.matches(listId: String, item: SourceItem) =
         this.listId == listId && text == item.text && spec == item.spec.orEmpty()
 
+    private val Run.failed
+        get() = bringFailure != null || sources.any { it.failure != null || it.clearFailure != null }
+
     /** Nothing done and nothing failed: only items transferred earlier or kept on purpose. */
     private val Run.quiet
-        get() = bringFailure == null && sources.all {
-            it.failure == null && it.clearFailure == null &&
-                it.sent + it.alreadyOnList + it.unconfirmed + it.cleared + it.notCleared == 0
-        }
+        get() = !failed && sources.all { it.sent + it.alreadyOnList + it.unconfirmed + it.cleared + it.notCleared == 0 }
 
     companion object {
         private const val BATCH = 50

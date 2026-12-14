@@ -443,6 +443,23 @@ class TransferTest {
     }
 
     @Test
+    fun `after a failed automatic run the next quiet one is logged once`() {
+        localTarget = "BRING"
+        transfer.run()
+        keep.failure = IOException("offline")
+        transfer.run(automatic = true)
+        assertEquals(2, journal.load().runs.size)
+        assertEquals(Failure(Failure.Kind.NETWORK), journal.load().runs.first().sources.first().failure)
+
+        keep.failure = null
+        transfer.run(automatic = true)
+        assertEquals(3, journal.load().runs.size)
+        assertNull(journal.load().runs.first().sources.first().failure)
+        transfer.run(automatic = true)
+        assertEquals(3, journal.load().runs.size)
+    }
+
+    @Test
     fun `items hanging for a day are reported as stuck`() {
         mode = ClearMode.CHECK
         bring.failAdd = BringApiException.Http(503)

@@ -4,6 +4,10 @@ All notable changes. The section of a version becomes its release notes.
 
 ## [Unreleased]
 
+### Fixed
+- After a failed automatic run (e.g. no connection), the next automatic run is logged even if it had nothing to do, so "Last run" no longer keeps showing the old failure while everything works again.
+- Diagnostic report: "automatic=on" without "since never" when the switch was turned on before 0.5.0.
+
 ## [0.5.0]
 
 Fifth test version for the device: background settings against battery saving, a sign of life and warnings when the transfer stalls or items hang, and a diagnostic report. The first version that can be installed with the in-app update.

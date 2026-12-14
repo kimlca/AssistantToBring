@@ -36,10 +36,11 @@ Bring! has confirmed it. If in doubt, stop rather than delete. No item may be lo
 
 Device-tested: Keep sign-in and list (K1, K2), Alexa sign-in and list (A1),
 Bring! sign-in and target list (B), transfer (S, v0.2.0), three-tab layout and
-checking off in a Keep test list (v0.4.0, 2026-12-13).
-Device test pending: delete mode, checking off in Alexa, automatic run every
-15 min (W), connection alerts (N), Bring! test item, in-app update (U: from
-0.5.0 on, the repository is public).
+checking off in a Keep test list (v0.4.0), and with v0.5.0 (2026-12-14):
+update 0.4.0 → 0.5.0, background settings, automatic runs (W) with checking
+off in the real Keep and Alexa lists, connection checks, diagnostic report.
+Device test pending: delete mode, connection alert notifications (N), stalled
+and stuck notifications, Bring! test item.
 After v0.4.0: background settings (`health/BackgroundHealth`, as in
 GalaxyTimerSync: battery unrestricted, not paused when unused); transfer watch
 (`health/TransferWatch`: no automatic run for 4 h, items stuck > 24 h, both
